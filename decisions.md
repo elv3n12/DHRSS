@@ -42,3 +42,8 @@
 - Show a player picker, the name people see in Spotify and a masked Spotify Soloist Key. Reuse an existing session, collapse its key field and keep manual import, diagnostics and compatible profiles under Advanced settings.
 - Download Soloist directly from Spotify on the user's computer when needed. Never ship it with DHRSS. Verify the pinned Linux ARM64 archive before automatic installation on Mac and require Spotify's Windows signature for the executable. Support explicit manual import of new official builds.
 - Migrate an existing local client without copying its path into new settings. Keep the saved bridge name, pairing and network player. No physical Windows receiver test has been performed.
+
+## 2026-12-18 · Desktop appearance
+
+- Replace the green and ivory palette with neutral grays, a blue waveform app icon and blue level meters. Keep the monochrome menu bar icon.
+- Use native Aqua controls, system colors and a compact action row on Mac. Confine translucency to the header and respect Reduce Transparency. Keep the fields opaque and keep Windows controls legible with a solid background.

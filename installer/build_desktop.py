@@ -21,17 +21,19 @@ def main():
         sys.exit("Construire sur Mac Apple Silicon ou Windows x64.")
     if OUT.exists():
         sys.exit("Utiliser une copie de travail sans ancien dossier dist.")
-    from PIL import Image, ImageDraw
-    # Symbole de l’application, sept barres arrondies sur fond vert pétrole.
+    from PIL import Image, ImageDraw, ImageOps
     icon = ROOT / "build" / ("DHRSS.icns" if MAC else "DHRSS.ico")
     icon.parent.mkdir(exist_ok=True)
-    canvas = Image.new("RGBA", (1024, 1024))
+    mask = Image.new("L", (1024, 1024))
+    ImageDraw.Draw(mask).rounded_rectangle((56, 56, 968, 968), radius=206, fill=255)
+    ramp = Image.linear_gradient("L").resize(mask.size)
+    canvas = ImageOps.colorize(ramp, "#54bdff", "#0640c7", mid="#087af9")
+    canvas.putalpha(mask)
     draw = ImageDraw.Draw(canvas)
-    draw.rounded_rectangle((56, 56, 968, 968), radius=206, fill="#082f31")
+    draw.rounded_rectangle((62, 62, 962, 962), radius=201, outline="#78bfff", width=5)
     for i, h in enumerate((82, 162, 256, 124, 294, 196, 84)):
         x = 512 + (i - 3) * 106
-        draw.rounded_rectangle((x - 34, 512 - h, x + 34, 512 + h), radius=34,
-                               fill="#6ef4bd" if i < 4 else "#e1fbec")
+        draw.rounded_rectangle((x - 34, 512 - h, x + 34, 512 + h), radius=34, fill="white")
     canvas.save(icon)
     command = [sys.executable, "-m", "PyInstaller", "--clean", "--noconfirm", "--windowed",
                "--onedir", "--paths", ROOT / "bridge", "--name", "DHRSS", "--specpath", "build", "--icon", icon,

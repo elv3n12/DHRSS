@@ -29,13 +29,16 @@ MODES = {label: mode for mode, label in LABELS.items()}
 HELP = {
     "catalogue": "On your player, open Music Server → {name} and select the live track.",
     "upnp": "Starting playback may switch your receiver’s input.",
-    "pioneer": "Leave Network free. Artwork changes may briefly interrupt playback.",
+    "pioneer": "Leave Network idle. New artwork can briefly pause audio.",
     "continu": "Leave Network free. The first track’s artwork stays on screen.",
 }
 STATUS = {"idle": "Ready. Select DHRSS in Spotify.", "playing": "Playing from Spotify",
           "paused": "Paused", "buffering": "Buffering…"}
-BG, TEXT, MUTED, ACCENT = "#f4f4ef", "#172b2b", "#486361", "#006e60"
+BG, TEXT, MUTED, ACCENT = "#f2f3f6", "#18191c", "#535861", "#0064dc"
 FONT = "Segoe UI" if WINDOWS else "Helvetica Neue"
+if not WINDOWS:
+    BG, TEXT, MUTED, ACCENT = ("systemWindowBackgroundColor", "systemLabelColor",
+                                "systemSecondaryLabelColor", "systemLinkColor")
 
 
 def home():
@@ -148,23 +151,60 @@ class Window:
         root.protocol("WM_DELETE_WINDOW", root.withdraw)
         self.tray = Tray(self.events)
         style = ttk.Style(root)
-        style.theme_use("clam")
-        style.configure(".", font=(FONT, 12), foreground=TEXT, background=BG)
-        style.configure("TEntry", padding=8, fieldbackground="white", bordercolor="#c5ceca")
-        style.configure("TCombobox", padding=7, bordercolor="#c5ceca", fieldbackground="white")
-        style.map("TCombobox", fieldbackground=[("disabled", "#e7ebe8"), ("readonly", "white")])
-        style.map("TEntry", foreground=[("disabled", MUTED)], fieldbackground=[("disabled", "#e7ebe8")])
-        style.configure("TButton", padding=(12, 8), background="#e0e8e4", borderwidth=0)
-        style.configure("More.TButton", padding=(0, 4), background=BG, foreground=ACCENT, borderwidth=0,
-                        font=(FONT, 12, "bold"))
-        style.map("More.TButton", background=[("active", "#e0e8e4")])
-        style.configure("TCheckbutton", padding=(0, 2), indicatorcolor="white", background=BG)
-        style.map("TCheckbutton", indicatorcolor=[("selected", "#b8ecde")], foreground=[("disabled", MUTED)])
-        style.configure("Play.TButton", background=ACCENT, foreground="white", font=(FONT, 13, "bold"))
-        style.map("Play.TButton", foreground=[("disabled", "white")],
-                  background=[("disabled", MUTED), ("active", "#005249")])
-        box = tk.Frame(root, bg=BG, padx=24, pady=13)
-        box.grid()
+        style.theme_use("clam" if WINDOWS else "aqua")
+        if WINDOWS:
+            style.configure(".", font=(FONT, 12), foreground=TEXT, background=BG)
+            style.configure("TEntry", padding=8, fieldbackground="white", bordercolor="#c9ced6")
+            style.configure("TCombobox", padding=7, bordercolor="#c9ced6", fieldbackground="white")
+            style.map("TCombobox", fieldbackground=[("disabled", "#eaedf2"), ("readonly", "white")])
+            style.map("TEntry", foreground=[("disabled", MUTED)], fieldbackground=[("disabled", "#eaedf2")])
+            style.configure("TButton", padding=(12, 8), background="#dfe4ec", borderwidth=0)
+            style.configure("More.TButton", padding=(0, 4), background=BG, foreground=ACCENT, borderwidth=0,
+                            font=(FONT, 12, "bold"))
+            style.map("More.TButton", background=[("active", "#dfe4ec")])
+            style.configure("TCheckbutton", padding=(0, 2), indicatorcolor="white", background=BG)
+            style.map("TCheckbutton", indicatorcolor=[("selected", "#b9d9ff")], foreground=[("disabled", MUTED)])
+            style.configure("Play.TButton", background=ACCENT, foreground="white", font=(FONT, 13, "bold"))
+            style.map("Play.TButton", foreground=[("disabled", "white")],
+                      background=[("disabled", MUTED), ("active", "#004eaf")])
+        else:
+            style.configure("TButton", font="TkDefaultFont")
+            style.configure("More.TButton", font="TkDefaultFont", foreground=ACCENT)
+            style.configure("Play.TButton", font="TkDefaultFont")
+            style.configure("TCombobox", padding=4)
+            style.configure("TEntry", padding=5)
+        header = tk.Frame(root, bg=BG, padx=24, pady=12)
+        header.grid(row=0, sticky="ew")
+        title = tk.Label(header, text="DHRSS", font=(FONT, 18, "bold"), fg=TEXT, bg=BG)
+        title.pack(side="left")
+        guide = ttk.Button(header, text="Setup guide ↗", command=lambda: webbrowser.open(GUIDE),
+                           style="More.TButton")
+        guide.pack(side="right")
+        if not WINDOWS:
+            self.tinted = False
+
+            def material(event=None):
+                if (event and event.widget is not root) or self.tinted or not root.winfo_ismapped():
+                    return
+                kit = self.tray.kit
+                self.tinted = True
+                # Tint only the header. Fields and labels remain at full contrast.
+                with contextlib.suppress(AttributeError, tk.TclError):
+                    if kit.NSWorkspace.sharedWorkspace().accessibilityDisplayShouldReduceTransparency():
+                        return
+                    for panel in kit.NSApp.windows():
+                        if panel.title() == root.title():
+                            root.wm_attributes("-transparent", True)
+                            panel.setOpaque_(False)
+                            panel.setBackgroundColor_(kit.NSColor.windowBackgroundColor().colorWithAlphaComponent_(0.91))
+                            for surface in (root, header, title):
+                                surface.configure(bg="systemTransparent")
+                            break
+            root.bind("<Map>", material, add="+")
+            root.after_idle(material)
+        ttk.Separator(root).grid(row=1, sticky="ew")
+        box = tk.Frame(root, bg=BG, padx=24, pady=9)
+        box.grid(row=2)
         box.columnconfigure(0, weight=1, minsize=302)
         self.name = tk.StringVar(value=options.get("name", "DHRSS"))
         saved = options.get("ip", "")
@@ -190,7 +230,7 @@ class Window:
         self.status = tk.StringVar(value=self.intro)
         self.controls = []
 
-        def label(row, title, size=12, color=TEXT, bold=True, **kw):
+        def label(row, title, size=11, color=TEXT, bold=True, **kw):
             widget = tk.Label(box, text=title, bg=BG, fg=color, justify="left", anchor="w",
                               font=(FONT, size, "bold" if bold else "normal"), **kw)
             widget.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(8, 3))
@@ -208,12 +248,10 @@ class Window:
             self.controls.append(w)
             return w
 
-        label(0, "DHRSS", 23, ACCENT)
-        link(0, "Setup guide", GUIDE)
         label(1, "Network player")
-        self.picker = ttk.Combobox(box, textvariable=self.ip, width=30, values=list(self.players))
+        self.picker = ttk.Combobox(box, textvariable=self.ip, width=26, values=list(self.players))
         self.picker.grid(row=2, column=0, sticky="ew")
-        self.search = ttk.Button(box, text="Scan again", width=10, command=self.scan)
+        self.search = ttk.Button(box, text="Scan again", width=9, command=self.scan)
         self.search.grid(row=2, column=1, padx=(8, 0), sticky="ew")
         self.controls.extend((self.picker, self.search))
         label(3, "Bridge name in Spotify")
@@ -241,9 +279,9 @@ class Window:
         self.covers_btn.grid(row=1, column=0, sticky="w")
         self.controls.extend((self.autoplay_btn, self.covers_btn))
         tk.Label(group, textvariable=self.hint, bg=BG, fg=MUTED, anchor="w", justify="left",
-                 font=(FONT, 12), wraplength=400).grid(row=2, column=0, sticky="ew", pady=(4, 5))
+                 font=(FONT, 11), wraplength=418).grid(row=2, column=0, sticky="ew", pady=(4, 5))
         self.advanced = ttk.Button(box, command=self.toggle_advanced, style="More.TButton")
-        self.advanced.grid(row=9, column=0, sticky="w")
+        self.advanced.grid(row=9, column=0, sticky="w", pady=(6, 0))
         self.extra = tk.Frame(box, bg=BG)
         self.extra.grid(row=10, column=0, columnspan=2, sticky="ew", pady=(3, 5))
         self.extra.columnconfigure(1, weight=1)
@@ -251,7 +289,7 @@ class Window:
         self.profile_label = tk.Label(self.extra, textvariable=self.summary, bg=BG, fg=TEXT,
                                       font=(FONT, 12, "bold"), anchor="w")
         self.profile_label.grid(row=0, column=0, sticky="w", padx=(0, 8))
-        self.combo = ttk.Combobox(self.extra, textvariable=self.profile, width=29, state="readonly")
+        self.combo = ttk.Combobox(self.extra, textvariable=self.profile, width=25, state="readonly")
         self.combo.grid(row=0, column=1, columnspan=2, sticky="ew")
         self.combo.bind("<<ComboboxSelected>>", self.changed)
         self.check = ttk.Button(self.extra, text="Check setup", command=lambda: self.start(True))
@@ -263,8 +301,12 @@ class Window:
         official.grid(row=1, column=2, sticky="e", pady=(6, 0))
         self.controls.extend((self.combo, self.check, self.importer))
         self.play = ttk.Button(box, text="Start bridge", style="Play.TButton", command=self.toggle)
-        self.play.grid(row=11, column=0, columnspan=2, sticky="ew", pady=(9, 0))
-        label(12, "", 12, ACCENT, False, textvariable=self.status, wraplength=405)
+        if not WINDOWS:
+            self.play.configure(default="active")
+        self.play.grid(row=11, column=0, columnspan=2, sticky="ew" if WINDOWS else "e", pady=(6, 0))
+        if not WINDOWS:
+            self.play.configure(width=11)
+        label(12, "", 11, MUTED, False, textvariable=self.status, wraplength=408)
         self.status.trace_add("write", self.report)
         self.tray.update(False, self.status.get())
         self.name.trace_add("write", self.help)
@@ -424,6 +466,8 @@ class Window:
         for widget in (self.autoplay_btn, self.covers_btn, self.profile_label, self.combo, self.extra):
             widget.grid_remove()
         self.advanced.configure(text=("▾  " if self.expanded else "▸  ") + "Advanced settings")
+        if not WINDOWS:
+            self.play.grid_configure(row=11 if self.expanded else 9)
         if self.expanded:
             self.extra.grid()
         if self.detected is None:
@@ -510,6 +554,8 @@ class Window:
             self.meter.reset()
         self.lock(True)
         self.stop.clear()
+        if not WINDOWS:
+            self.play.configure(default="normal")
         self.play.configure(text="Checking…" if check else "Stop bridge",
                             state="disabled" if check else "normal")
         self.status.set("Checking your setup…" if check else "Starting the bridge…")
@@ -567,6 +613,8 @@ class Window:
                     return
                 self.lock(False)
                 self.play.configure(text="Start bridge", state="normal")
+                if not WINDOWS:
+                    self.play.configure(default="active")
             elif kind == "state":
                 if value in ("idle", "playing", "paused", "buffering"):
                     self.first = False

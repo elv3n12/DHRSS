@@ -6,7 +6,7 @@ import threading
 import time
 
 RATE = 44100
-BG, INK, SOFT, MINT = "#092f32", "#effaf4", "#b2ccc7", "#73f2bc"
+BG, INK, SOFT, BLUE = "#17191f", "#f5f7fb", "#b8c2d3", "#69b2ff"
 
 
 class Meter:
@@ -64,13 +64,13 @@ class Monitor:
             label.pack(fill="x", pady=3)
             return label
 
-        line("DHRSS     /     LIVE MONITOR", 11, MINT, True)
+        line("DHRSS     /     LIVE MONITOR", 11, BLUE, True)
         self.status = line("Waiting for the player", 20, INK, True)
         line("DLNA output   ·   24-bit WAV   /   44.1 kHz   /   Stereo", 13)
         line("Check the source quality in Spotify.", 11, SOFT)
         self.bars = tk.Canvas(self.window, width=480, height=76, bg=BG, highlightthickness=0)
         self.bars.pack(pady=9, fill="x")
-        self.count = line("", 15, MINT, True)
+        self.count = line("", 15, BLUE, True)
         self.details = line("", 12, SOFT)
         line("Session log", 13, INK, True)
         self.journal = line("", 11, SOFT)
@@ -99,7 +99,7 @@ class Monitor:
             self.bars.create_text(8, y, text="LR"[i], fill=INK)
             for k in range(40):
                 x = 25 + k * 9
-                color = (MINT if k < 37 else "#ffd07a") if level > -60 + k * 1.5 else "#215053"
+                color = (BLUE if k < 37 else "#ffd07a") if level > -60 + k * 1.5 else "#353b49"
                 self.bars.create_rectangle(x, y-8, x+7, y+8, width=0, fill=color)
             db = f"{level:.1f}" if peak else "−∞"
             self.bars.create_text(478, y, text=db + " dBFS", anchor="e", fill=SOFT)
