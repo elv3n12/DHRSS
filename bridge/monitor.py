@@ -65,14 +65,14 @@ class Monitor:
             return label
 
         line("DHRSS     /     LIVE MONITOR", 11, MINT, True)
-        self.status = line("En attente du lecteur", 20, INK, True)
-        line("Sortie DLNA   ·   WAV 24 bits   /   44,1 kHz   /   stéréo", 13)
-        line("Qualité de la source à vérifier dans Spotify", 11, SOFT)
+        self.status = line("Waiting for the player", 20, INK, True)
+        line("DLNA output   ·   24-bit WAV   /   44.1 kHz   /   Stereo", 13)
+        line("Check the source quality in Spotify.", 11, SOFT)
         self.bars = tk.Canvas(self.window, width=480, height=76, bg=BG, highlightthickness=0)
         self.bars.pack(pady=9, fill="x")
         self.count = line("", 15, MINT, True)
         self.details = line("", 12, SOFT)
-        line("Journal de la session", 13, INK, True)
+        line("Session log", 13, INK, True)
         self.journal = line("", 11, SOFT)
         self.journal.configure(width=66, height=6, anchor="nw")
         self.show()
@@ -91,19 +91,19 @@ class Monitor:
 
     def refresh(self):
         active, count, queued, padding, peaks = self.meter.sample()
-        self.status.configure(text="Flux transmis" if active else "En attente du lecteur")
+        self.status.configure(text="Streaming to the player" if active else "Waiting for the player")
         self.bars.delete("all")
         for i, peak in enumerate(peaks):
             y = 18 + i * 36
             level = 20 * math.log10(peak / 8388608) if peak else -math.inf
-            self.bars.create_text(8, y, text="GD"[i], fill=INK)
+            self.bars.create_text(8, y, text="LR"[i], fill=INK)
             for k in range(40):
                 x = 25 + k * 9
                 color = (MINT if k < 37 else "#ffd07a") if level > -60 + k * 1.5 else "#215053"
                 self.bars.create_rectangle(x, y-8, x+7, y+8, width=0, fill=color)
             db = f"{level:.1f}" if peak else "−∞"
             self.bars.create_text(478, y, text=db + " dBFS", anchor="e", fill=SOFT)
-        self.count.configure(text=f"{count:,} trames envoyées".replace(",", " "))
-        self.details.configure(text=f"Tampon  {queued} ms     ·     Silence ajouté  {padding} trames")
+        self.count.configure(text=f"{count:,} frames sent")
+        self.details.configure(text=f"Buffer  {queued} ms     ·     Silence added  {padding:,} frames")
         self.journal.configure(text="\n".join(f"{t}   {s}" for t, s in self.meter.entries))
         self.timer = self.window.after(160, self.refresh)

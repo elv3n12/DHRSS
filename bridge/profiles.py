@@ -7,11 +7,11 @@ from pioneer import identify
 from upnp import Renderer, require, wav_type
 
 LABELS = {
-    "auto": "Automatique (recommandé)",
-    "catalogue": "Music Server · lancement manuel",
-    "upnp": "UPnP standard · démarrage automatique",
-    "pioneer": "Pioneer N-50AE · pochette et titres",
-    "continu": "Pioneer N-50AE · flux continu",
+    "auto": "Automatic (recommended)",
+    "catalogue": "Music Server · manual start",
+    "upnp": "Standard UPnP · auto-start",
+    "pioneer": "Pioneer N-50AE · artwork and track info",
+    "continu": "Pioneer N-50AE · continuous playback",
 }
 PROBE_ERRORS = (ValueError, KeyError, OSError, ET.ParseError, http.client.HTTPException)
 
@@ -37,18 +37,18 @@ def probe(ip):
     try:
         unit = Renderer(ip)
     except PROBE_ERRORS:
-        return Detection(reason="Commande UPnP indisponible")
+        return Detection(reason="UPnP control is unavailable")
     try:
         mime = wav_type(unit.call("GetProtocolInfo").get("Sink", ""), allow_wildcard=False)
     except PROBE_ERRORS:
-        return Detection(identity=unit.identity, reason="WAV non confirmé")
+        return Detection(identity=unit.identity, reason="WAV support could not be confirmed")
     try:
         require(unit.state() in ("STOPPED", "NO_MEDIA_PRESENT", "PLAYING", "PAUSED_PLAYBACK",
-                                 "TRANSITIONING"), "Transport non reconnu.")
+                                 "TRANSITIONING"), "Unknown playback state.")
         media = unit.call("GetMediaInfo")
-        require("CurrentURI" in media and media.get("NrTracks", "").isdigit(), "File inconnue.")
+        require("CurrentURI" in media and media.get("NrTracks", "").isdigit(), "Unknown queue state.")
     except PROBE_ERRORS:
-        return Detection(identity=unit.identity, reason="Commande du lecteur non confirmée")
+        return Detection(identity=unit.identity, reason="Playback control could not be confirmed")
     if unit.model == "N-50AE" and "Pioneer" in unit.manufacturer and mime == "audio/wav":
         try:
             info = identify(unit)
@@ -67,7 +67,7 @@ class Choice:
     covers: bool = True
 
     def mode(self, detected):
-        require(self.profile in detected.allowed, "Profil incompatible avec le lecteur.")
+        require(self.profile in detected.allowed, "This profile is unavailable for this player.")
         if self.profile != "auto":
             return self.profile
         if not self.autoplay or detected.family == "catalogue":

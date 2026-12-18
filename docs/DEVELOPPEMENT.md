@@ -1,20 +1,24 @@
-# Développer et vérifier DHRSS
+# Build and test DHRSS
 
-## Depuis les sources
+For installation and listening, start with the [user guide](../README.md#quick-start). These notes cover local development and packaging.
 
-Sur Linux ou macOS, depuis la racine du dépôt, ces commandes utilisent la bibliothèque standard de Python et des serveurs sur la boucle locale. Elles ne demandent ni compte Spotify ni lecteur réel.
+## Run the tests
+
+On Linux or macOS, run this from the repository root. Tests use synthetic audio, simulated players and local loopback servers. They require neither a Spotify account nor a physical player.
 
 ```sh
 PYTHONPATH=bridge python3 -m unittest discover -s tests
 ```
 
-Le test accéléré de six heures exerce la boucle d’envoi avec une horloge simulée et un compteur de 5 715 360 000 octets PCM. Il ne stocke aucun fichier audio. Il ne représente pas une écoute physique de cette durée.
+The accelerated six-hour test uses a simulated clock and counts 5,715,360,000 bytes of PCM without writing an audio file. See [hardware results](COMPATIBILITE.md) for what has actually been heard on a player.
 
-## Bureau
+## Build a desktop app
 
-Construire sur le système cible avec Python 3.12, Tk et un dossier de travail sans ancien répertoire `dist`. Les programmes se trouvent dans `dist` après la construction. Le test d’interface demande une session graphique. Il exerce l’ouverture, la fermeture et la consultation du moniteur sans démarrer Soloist ni activer l’ouverture de session.
+Build on the target operating system with Python 3.12 and Tk. Start in a clean checkout with no existing `dist` directory. The GUI self-test needs a graphical desktop session. It checks the preferences, player options, menu and live monitor without starting Soloist or enabling Launch at Login.
 
-Sur Mac Apple Silicon, avec une distribution de Python incluant Tk et les outils de ligne de commande Apple, utiliser les commandes suivantes.
+### Mac with Apple silicon
+
+Install Apple's command-line tools and a Python distribution with Tk.
 
 ```sh
 python3.12 -m venv .venv
@@ -23,7 +27,9 @@ python3.12 -m venv .venv
 .venv/bin/python installer/build_desktop.py
 ```
 
-Sur Windows x64, dans PowerShell, utiliser les commandes suivantes.
+### Windows x64
+
+Run the following in PowerShell.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -32,22 +38,28 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe installer\build_desktop.py
 ```
 
-La commande sans `--self-test` lance les sources de bureau. L’option de démarrage à l’ouverture de session est réservée à l’application assemblée. Le lancement facultatif utilise un fichier LaunchAgent utilisateur `io.github.elv3n12.dhrss.plist` sur Mac et un raccourci dans le dossier Démarrage de l’utilisateur sur Windows. La même option du menu retire cet élément.
+Run the desktop script without `--self-test` to open the app from source. **Launch at Login** is available in packaged builds only. On Mac it creates the user LaunchAgent `io.github.elv3n12.dhrss.plist`. On Windows it creates a shortcut in the user's Startup folder. Turning the option off removes that item.
 
-## Architecture
+The builder runs the packaged self-test and writes the app and ZIP to `dist/`. Check that the ZIP contains `START_HERE.txt` and third-party notices. Never include a Soloist archive, executable, account data, personal settings or logs in a release.
 
-- `desktop.py`, `tray.py` et `monitor.py` gèrent les fenêtres et menus. Le moniteur ne conserve que des compteurs, les crêtes des deux canaux et six messages en mémoire. Aucun échantillon ne quitte la machine à des fins d’analyse.
-- Sur Mac Apple Silicon, `mac_engine.py` prépare un environnement ARM64 éphémère avec vfkit, le noyau Debian et une instance privée de PipeWire. Les deux canaux série séparent le contrôle et le PCM. Le dossier privé `etat` est le seul dossier partagé par virtiofs. Le test hors ligne lance le moteur sans partage et sans réseau et vérifie les 11 025 trames stéréo de référence. Le paquet Mac exclut le module Windows et PortAudio.
-- `mac_pairing.py` relaie la découverte initiale sur l’adresse du Mac utilisée pour joindre le lecteur. Il limite les connexions au même préfixe IPv4 /24 et la destination au service de découverte de la machine virtuelle. L’annonce et le relais de connexion sont fermés dès la première réponse valide de Soloist à la commande de lecture. La commande WebSocket reste dans la machine virtuelle.
-- Sur Windows, `desktop_audio.py` vérifie la signature de Soloist et sélectionne le câble audio dédié. Le nom et le profil sont enregistrés dans `reglages.json`. La clé passe par l’entrée standard de `setup-api-key`, hors des arguments et des réglages.
-- `install.py` construit un dossier Linux privé. Les manifestes `installer/*.json` référencent les chemins et les SHA-256 de paquets Debian 13. Si une version disparaît du miroir, actualiser les manifestes depuis les index officiels et refaire le contrôle PCM sur les deux architectures. Conserver la vérification des empreintes.
-- `audio_engine.py` lance une instance PipeWire privée qui convertit la sortie stéréo en S24LE. `service.py` pilote le processus Linux. Les journaux du pont tournent sur deux fichiers d’un Mio. Le cache du client Soloist est réglé à 100 Mo.
-- `profiles.py` détermine les options de bureau par des interrogations en lecture seule. La détection distingue le lecteur compatible UPnP de son état de disponibilité. Le profil Pioneer exige aussi une confirmation du modèle et de Network par eISCP. Le profil effectif et les préférences sont enregistrés séparément. Une empreinte locale de la marque, du modèle et de l’identifiant UPnP, si présent, est comparée avant la prise de contrôle.
-- `relay.py` répartit les sessions. `upnp.py` dialogue avec un seul MediaRenderer configuré. `pioneer.py` ajoute les contrôles d’état eISCP. `serveur_musique.py` publie un catalogue à une piste.
-- `wav_stream.py` envoie un WAV ouvert sans Content-Length. Les tailles RIFF valent 0xffffffff et le lecteur ne peut pas se déplacer dans le flux. `infos_piste.py` transmet les données DIDL-Lite et sert en mémoire les JPEG du domaine i.scdn.co.
+## Desktop components
 
-## Réseau et sécurité
+- `bridge/desktop.py` and `tray.py` handle Preferences and the native menu. `monitor.py` computes channel peaks after HTTP writes and keeps counters and six recent messages in memory.
+- `profiles.py` reads player capabilities separately from current availability. The Pioneer profile requires a matching model, WAV support and eISCP confirmation of the Network selector. Settings store the selected profile and effective mode separately. Before taking control, the bridge checks an identity derived from manufacturer, model and UPnP identifier where available.
+- `client_setup.py` reuses a local Soloist copy, migrates an older selection or downloads the client directly from Spotify. Windows checks the Spotify AB Authenticode signature and required commands. The Mac automatic download must match the pinned SHA-256. A user-selected Mac import checks the archive layout and Linux ARM64 executable type. Only use files from [Spotify's official downloads](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates).
+- `mac_engine.py` prepares a temporary ARM64 Linux guest with [vfkit](https://github.com/crc-org/vfkit), a Debian kernel and private PipeWire instance. The guest has 640 MiB of memory. Separate serial channels carry control and PCM. Only the private `etat` folder is shared over virtiofs. The offline check runs without that share or networking and looks for 11,025 reference stereo frames. The Mac package excludes the Windows capture module and PortAudio.
+- `mac_pairing.py` advertises initial Spotify Connect discovery on the Mac's route to the player. It accepts peers in the Mac interface's IPv4 /24 and forwards to the guest discovery endpoint. A valid Soloist playback response closes the temporary forwarding service. The WebSocket control endpoint stays inside the guest.
+- `desktop_audio.py` selects the dedicated Windows VB-CABLE endpoints. The desktop app saves settings in `reglages.json`. Builds that support `setup-api-key` receive the Spotify Soloist Key through standard input. Keep keys out of process arguments and settings.
 
-Le relais et le lecteur doivent pouvoir communiquer sur le même réseau privé IPv4. La découverte utilise SSDP multicast UDP 1900 et la découverte locale de Spotify. Le catalogue et le WAV utilisent deux ports HTTP locaux attribués par le système. Le profil Pioneer utilise aussi le port TCP 60128. La commande de Soloist est liée à la boucle locale. Les URL de contrôle UPnP doivent désigner le lecteur configuré.
+## Linux and shared streaming components
 
-Le filtrage par IP ne chiffre pas la musique et ne remplace pas l’isolation du réseau. Les services HTTP sont réservés au réseau domestique. Ne configurez aucune redirection de port. Le dépôt ne contient aucune archive Soloist ni aucune donnée de compte. Pour contribuer, utilisez des signaux synthétiques et des appareils simulés.
+- `install.py` builds a private [Linux installation](LINUX.md). The manifests in `installer/*.json` record Debian 13 package paths and SHA-256 hashes. If versions leave the mirror, refresh the manifests from official indexes and repeat the PCM test on both architectures. Retain digest verification.
+- `audio_engine.py` runs a private PipeWire instance on Linux and outputs S24LE stereo. `service.py` manages the process. The relay rotates two 1 MiB log files and sets a 100 MB Soloist playback cache.
+- `relay.py` manages sessions. `upnp.py` controls the selected MediaRenderer. `pioneer.py` adds eISCP checks. `serveur_musique.py` publishes a one-track catalog.
+- `wav_stream.py` serves a live WAV without Content-Length. RIFF size fields use `0xffffffff`. Seeking is unavailable. `infos_piste.py` collects track details and caches cover JPEGs from `i.scdn.co` in memory. The bridge sends metadata as DIDL-Lite.
+
+## Network boundaries
+
+The computer and player must be reachable over a trusted private IPv4 network. Discovery uses SSDP multicast on UDP 1900 and Spotify's local discovery service. The operating system assigns separate HTTP ports to the catalog and WAV stream. The Pioneer profile also uses TCP 60128. UPnP control URLs must point to the selected player. Soloist WebSocket control listens on loopback.
+
+HTTP requests are filtered by player IP. Audio and artwork travel unencrypted. Keep these ports off the public internet. Use simulated players and synthetic signals for contributions.

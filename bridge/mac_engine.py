@@ -50,19 +50,19 @@ def build(archive, folder, cache):
             (tree / path).mkdir(parents=True)
         base.mkdir()
         engine = tree / "engine"
-        require(unpack(archive, engine) == "arm64", "Choisissez l’archive Soloist ARM64 Linux.")
+        require(unpack(archive, engine) == "arm64", "Choose the Soloist Linux ARM64 archive.")
         install.prepare(cache, "arm64", engine)
         cfg = engine / "pipewire.conf"
         cfg.write_text(cfg.read_text().replace("@PCM@", "/run/pcm"))
         for name, spec in DEBS.items():
             install.extract_deb(install.download(cache, name, spec), base)
         kernel = next(base.glob("boot/vmlinuz-*"))
-        require(digest(kernel) == KERNEL_HASH, "Noyau Linux inattendu.")
+        require(digest(kernel) == KERNEL_HASH, "Unexpected Linux kernel.")
         for driver in ("failover", "net_failover", "virtio_net"):
             source = next(base.rglob(driver + ".ko.xz"))
             (tree / (driver + ".ko")).write_bytes(lzma.decompress(source.read_bytes()))
         certs = sorted(base.glob("usr/share/ca-certificates/mozilla/*.crt"))
-        require(certs, "Certificats manquants.")
+        require(certs, "Missing certificates.")
         (tree / "etc/ssl/certs/ca-certificates.crt").write_bytes(b"\n".join(c.read_bytes() for c in certs))
         (tree / "etc/passwd").write_text("root:x:0:0:root:/tmp:/bin/sh\n")
         (tree / "etc/group").write_text("root:x:0:\n")
@@ -82,9 +82,9 @@ def build(archive, folder, cache):
         if not tool.exists():
             sp.run(["/usr/bin/curl", "-qfsSL", "--proto", "=https", "--max-time", "100",
                     VFKIT, "-o", str(stage / "download")], check=True)
-            require(digest(stage / "download") == VFKIT_HASH, "Signature vfkit incorrecte.")
+            require(digest(stage / "download") == VFKIT_HASH, "The vfkit download failed verification.")
             (stage / "download").replace(tool)
-        require(digest(tool) == VFKIT_HASH, "Empreinte vfkit incorrecte.")
+        require(digest(tool) == VFKIT_HASH, "The local copy of vfkit failed verification.")
         shutil.copyfile(tool, stage / "vfkit")
         (stage / "vfkit").chmod(0o700)
         kernel.replace(folder / "Image")
@@ -94,13 +94,13 @@ def build(archive, folder, cache):
 
 def prepare(archive, root, events, verify=False):
     require(archive.is_file() and archive.name.endswith(".tar.gz"),
-            "Sélectionnez le fichier .tar.gz de Soloist Linux ARM64 pour le moteur isolé.")
+            "Choose the Soloist Linux ARM64 .tar.gz file.")
     engine = root / "moteur-mac"
     engine.mkdir(mode=0o700, exist_ok=True)
     version = digest(archive) + "-" + digest(TOOLS / "guest-init.sh")
     marker = engine / "version"
     if not marker.is_file() or marker.read_text() != version:
-        events.put(("message", "Préparation du moteur isolé. Téléchargement des composants vérifiés…"))
+        events.put(("message", "Downloading and verifying audio components…"))
         build(archive, engine, root / "paquets")
         check(engine)
         marker.write_text(version)
@@ -112,7 +112,7 @@ def prepare(archive, root, events, verify=False):
 @contextlib.contextmanager
 def machine(folder, state=None):
     require(digest(folder / "vfkit") == VFKIT_HASH and digest(folder / "Image") == KERNEL_HASH,
-            "Vérifiez les fichiers du moteur Mac.")
+            "Check the Mac audio engine files.")
     with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as cleanup:
         lock = cleanup.enter_context((folder / "machine.lock").open("a"))
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -132,7 +132,7 @@ def machine(folder, state=None):
                "--device", "virtio-rng"]
         if state is not None:
             require(state.is_dir() and not state.is_symlink() and "," not in str(state),
-                    "Dossier de session non disponible.")
+                    "The session folder is unavailable.")
             cmd += ["--device", "virtio-net,nat", "--device", f"virtio-fs,sharedDir={state},mountTag=dhrss-state"]
         with sp.Popen(cmd, stdin=slave, stdout=slave, stderr=sp.DEVNULL) as vm:
             try:
@@ -165,7 +165,7 @@ def check(folder):
                 raw.extend(os.read(audio, 65536))
     marker = expected()
     require(b"DHRSS END check" in control and raw.find(marker) >= 0 and raw.find(marker) % 6 == 0,
-            "Échec du test PCM du moteur isolé.")
+            "The audio engine failed the PCM test.")
 
 
 class VirtualAudio:
@@ -175,7 +175,7 @@ class VirtualAudio:
         self.associated = False
         self.folder, self.state, self.events = folder, root / "etat", events
         require(len(key) <= 1024 and all(c.isprintable() and not c.isspace() for c in key),
-                "Vérifiez votre clé Soloist.")
+                "Check your Spotify Soloist Key.")
         self.name, self.key = bridge_name(name), key
         self.output = None
         self.item = {}
@@ -192,8 +192,8 @@ class VirtualAudio:
         require(not self.error, self.error or "")
         registration = self.registration
         require(self.associated or registration is None or registration.poll() is None,
-                "Annonce Spotify interrompue. Redémarrez DHRSS.")
-        require(time.monotonic() - self.stamp < 24, "Le moteur isolé ne répond plus.")
+                "Spotify discovery stopped. Restart DHRSS.")
+        require(time.monotonic() - self.stamp < 24, "The audio engine is no longer responding.")
         return self.last
 
     def event(self, line):
@@ -201,7 +201,7 @@ class VirtualAudio:
             os.write(self.serial, (self.name + "\n" + self.key + "\n").encode())
             self.key = ""
         elif line == b"DHRSS RUNNING":
-            self.events.put(("message", "Soloist est lancé dans le moteur isolé."))
+            self.events.put(("message", "Soloist is running."))
         elif line.startswith(b"DHRSS PAIR ") and not self.associated and self.registration is None:
             _, _, address, port = line.decode("ascii").split()
             self.registration = self.stack.enter_context(mac_pairing.publish(self.local, self.name, address, port))
@@ -229,13 +229,13 @@ class VirtualAudio:
             self.last = info
         elif line.startswith(b"DHRSS END "):
             reason = line.split()[-1].decode("ascii", "ignore")
-            self.error = {"key": "Vérifiez la clé Soloist.", "client-10": "Soloist a expiré.",
-                          "dhcp": "Le moteur attend une connexion au réseau.",
-                          "state": "Session indisponible.", "client-1": "Vérifiez votre clé Soloist."}.get(
-                              reason, "Arrêt du moteur isolé.")
+            self.error = {"key": "Check your Spotify Soloist Key.", "client-10": "Soloist expired. Import a new version in Advanced settings.",
+                          "dhcp": "The audio engine is waiting for a network connection.",
+                          "state": "Session unavailable.", "client-1": "Check your Spotify Soloist Key."}.get(
+                              reason, "The audio engine stopped.")
         elif self.payload is not None:
             self.payload.extend(line)
-            require(len(self.payload) < 1024 * 1024, "Réponse trop longue.")
+            require(len(self.payload) < 1024 * 1024, "Response too large.")
 
     def receive(self):
         data = carry = b""
@@ -244,7 +244,7 @@ class VirtualAudio:
             while not self.closed.is_set():
                 ready = select.select([self.serial, self.audio], [], [], 0.15)[0]
                 if not ready and self.vm.poll() is not None:
-                    self.error = self.error or "La machine audio s’est arrêtée."
+                    self.error = self.error or "The audio engine shut down."
                     return
                 if self.audio in ready:
                     block = carry + os.read(self.audio, 65536)
@@ -258,12 +258,12 @@ class VirtualAudio:
                     while b"\n" in data:
                         line, data = data.split(b"\n", 1)
                         self.event(line.strip())
-                    require(len(data) < 65536, "Console audio invalide.")
+                    require(len(data) < 65536, "Invalid audio engine response.")
         except (OSError, ValueError, TypeError, sp.SubprocessError):
-            self.error = "Le moteur isolé ou son annonce Spotify a été interrompu."
+            self.error = "The audio engine or Spotify discovery was interrupted."
         finally:
             if not self.error and not self.closed.is_set():
-                self.error = "Le moteur isolé s’est arrêté."
+                self.error = "The audio engine stopped."
 
     @contextlib.contextmanager
     def engine(self):

@@ -26,7 +26,7 @@ def low_level(pcm):
 class Stream:
     """Le tampon de lecture en RAM absorbe le délai de démarrage du lecteur."""
     def __init__(self, mode="silence"):
-        require(mode in ("silence", "ecoute", "niveau-test"), "Mode inconnu.")
+        require(mode in ("silence", "ecoute", "niveau-test"), "Unknown mode.")
         self.mode = mode
         self.lock = threading.Lock()
         self.pending = bytearray()
@@ -43,9 +43,9 @@ class Stream:
             self.pending.extend(block)
 
     def __call__(self, size):
-        require(size % FRAME == 0, "Fin de flux non alignée.")
+        require(size % FRAME == 0, "Incomplete audio frame.")
         with self.lock:
-            require(not self.overflow, "Le tampon est plein.")
+            require(not self.overflow, "The audio buffer is full.")
             if not self.primed and len(self.pending) < BPS // 4:
                 self.padded += size // FRAME
                 return bytes(size)

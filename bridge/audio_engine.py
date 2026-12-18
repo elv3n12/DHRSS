@@ -36,7 +36,7 @@ def command(exe, *args):
 def private_dir(path):
     stat = path.lstat()
     require(not path.is_symlink() and path.is_dir() and stat.st_uid == os.getuid()
-            and stat.st_mode & 0o077 == 0, "Le dossier doit appartenir au compte et être privé (700).")
+            and stat.st_mode & 0o077 == 0, "Your account must own the folder and have exclusive access (mode 700).")
 
 
 def stop(proc):
@@ -82,7 +82,7 @@ def engine(control=False):
             if (tmp / "pipewire-0").is_socket() or server.poll() is not None:
                 break
             time.sleep(0.05)
-        require(server.poll() is None and (tmp / "pipewire-0").is_socket(), "Échec de PipeWire.")
+        require(server.poll() is None and (tmp / "pipewire-0").is_socket(), "PipeWire failed to start.")
         audio = Audio(env, server, fd)
         for _ in range(30):
             try:
@@ -93,7 +93,7 @@ def engine(control=False):
                 break
             time.sleep(0.1)
         else:
-            raise ValueError("Sortie PipeWire stéréo indisponible.")
+            raise ValueError("PipeWire stereo output is unavailable.")
         if control:
             raw = tmp / "reference"
             raw.write_bytes(bytes(RATE * 16) + reference() + bytes(RATE * 8))
@@ -158,9 +158,9 @@ class Audio:
         return True
 
     def now(self):
-        require(not self.closed.is_set() and self.server.poll() is None, "Sortie audio fermée.")
+        require(not self.closed.is_set() and self.server.poll() is None, "Audio output closed.")
         code = self.client.poll()
-        require(code is None, f"Soloist arrêté (code {code}).")
+        require(code is None, f"Soloist stopped (code {code}).")
         proc = sp.run(command("soloist", "ctl", "now", "--json", "-D", str(STATE)),
                       stdout=sp.PIPE, stderr=sp.DEVNULL, timeout=3, env=self.env)
         if proc.returncode:
@@ -178,15 +178,15 @@ def control():
                 break
             time.sleep(0.05)
         else:
-            raise ValueError("Échec du routage.")
+            raise ValueError("Audio routing failed.")
         audio.client.wait(timeout=8)
         time.sleep(0.15)
         with output.lock:
             data = bytes(output.pending)
         off = data.find(marker)
         require(off >= 0 and off % FRAME == 0 and not output.overflow,
-                f"Référence PCM24 introuvable sur {len(data)} octets.")
-        print("PCM24 vérifié", len(marker) // FRAME, "trames", digest(data[off:off+len(marker)]))
+                f"PCM24 reference not found in {len(data)} bytes.")
+        print("PCM24 verified", len(marker) // FRAME, "frames", digest(data[off:off+len(marker)]))
 
 
 if __name__ == "__main__":

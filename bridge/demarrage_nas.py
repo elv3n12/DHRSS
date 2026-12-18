@@ -22,26 +22,26 @@ def boot():
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     if os.geteuid() == 0 or os.getuid() != BASE.stat().st_uid:
-        sys.exit("Sélectionner le compte propriétaire du dossier Soloist dans DSM.")
+        sys.exit("In DSM, select the account that owns the Soloist folder.")
     private_dir(BASE)
     private_dir(STATE)
     os.chdir(BASE)
     with (BASE / "demarrage.log").open("w") as log:
-        print(time.strftime("%Y-%m-%d %H:%M:%S"), "Lancement DSM", flush=True, file=log)
+        print(time.strftime("%Y-%m-%d %H:%M:%S"), "DSM startup", flush=True, file=log)
         for attempt in range(1, 21):
             try:
                 if not running():
-                    print("Tentative", attempt, file=log, flush=True)
+                    print("Attempt", attempt, file=log, flush=True)
                     sp.run([sys.executable, str(BASE / "service.py"), "demarrer"],
                            stdin=sp.DEVNULL, stdout=log, stderr=log, timeout=22)
                     time.sleep(2)
                 if ready():
-                    print(time.strftime("%H:%M:%S"), "Soloist disponible", running(), file=log)
+                    print(time.strftime("%H:%M:%S"), "Soloist ready", running(), file=log)
                     return
             except (OSError, sp.SubprocessError) as error:
                 print(type(error).__name__, file=log, flush=True)
             time.sleep(6)
-    sys.exit("Démarrage de Soloist non confirmé.")
+    sys.exit("Could not confirm Soloist startup.")
 
 
 if __name__ == "__main__":

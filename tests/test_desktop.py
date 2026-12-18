@@ -109,7 +109,7 @@ class Desktop(unittest.TestCase):
                          "Séjour & Hi-Fi")
         track = browse(dict(BrowseFlag="BrowseDirectChildren", ObjectID="0"), "http://127.0.0.1/a",
                        None, label=name)
-        self.assertEqual(ET.fromstring(track["Result"]).findtext(".//{*}title"), name+" - Direct 24 bits")
+        self.assertEqual(ET.fromstring(track["Result"]).findtext(".//{*}title"), name+" - Live 24-bit")
         for invalid in ("", "a"*41, "é"*35, "a\nb", "-n"):
             with self.assertRaises(ValueError):
                 bridge_name(invalid)

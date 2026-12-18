@@ -1,148 +1,121 @@
 # DHRSS · DLNA Hi-Res Streaming Server
 
-**Écoutez Spotify sur votre chaîne hi-fi en gardant votre lecteur réseau.** DHRSS ajoute une destination dans Spotify Connect. Sélectionnez-la depuis votre téléphone ou votre ordinateur. Votre lecteur reçoit la musique par le réseau de la maison, en WAV stéréo 24 bits à 44,1 kHz.
+**Stream Spotify Lossless to your DLNA music player.**
 
-**Gratuit · Sans limite quotidienne · Projet indépendant · Version expérimentale**
+Your network player can play 24-bit music, but its built-in Spotify Connect still lacks a Lossless option. That happened to us with a Pioneer N-50AE. We built DHRSS so we could keep the player, its DAC and its original firmware.
 
-[**Télécharger DHRSS pour Mac ou Windows**](https://github.com/elv3n12/DHRSS/releases) · [Installer sur un NAS, un PC Linux ou un Raspberry Pi](docs/LINUX.md) · [Vérifier la compatibilité](docs/COMPATIBILITE.md)
+DHRSS adds a new destination to Spotify Connect. Pick a song on your phone. Spotify Soloist plays it on your computer or NAS, and DHRSS sends the music to your hi-fi over your home network. Keep the computer or NAS awake while you listen.
+
+## Downloads
+
+**[Download for Mac](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.4/DHRSS-macOS-Apple-Silicon.zip)** · **[Download for Windows](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.4/DHRSS-Windows-x64.zip)** · **[Install on Linux, Raspberry Pi or NAS](docs/LINUX.md)**
+
+[Project website](https://elv3n12.github.io/DHRSS/) · [Beta 4 release notes and checksums](https://github.com/elv3n12/DHRSS/releases/tag/v0.1.0-beta.4) · [Build from source](docs/DEVELOPPEMENT.md)
+
+DHRSS is free and open source, with no daily listening limit. You need **Spotify Premium**, your own [Spotify Soloist Key](https://developer.spotify.com/dashboard/soloist) and a compatible player.
+
+## Compatibility
+
+Look for **Music Server**, **UPnP** or **DLNA** on your player. It needs to play a live stereo WAV stream at **24-bit / 44.1 kHz** with no fixed duration. Some devices play downloaded WAV or FLAC files but reject live streams.
+
+| Your player | How to start playback |
+| --- | --- |
+| Pioneer N-50AE | Select **Network** and leave the queue empty. On a new setup, DHRSS starts playback and updates the display automatically when it recognizes this model. |
+| Player that browses a music server | Open the live track on the player, then press play in Spotify. |
+| Receiver with UPnP playback controls | Try the live track first. If DHRSS detects the right controls and WAV support, you can enable automatic playback. This may switch the receiver away from another input, including TV. |
+| AirPlay, Bluetooth or Chromecast only | DHRSS requires a compatible DLNA or UPnP input. |
+
+We heard music and saw track information and cover art on a **Pioneer N-50AE** using a Mac and a Synology NAS. Generic UPnP control has been tested with a simulator. Windows audio and other player models still need hardware tests. [See the test results or report your model](docs/COMPATIBILITE.md).
+
+## Quick start
+
+### 1. Install DHRSS
+
+**Mac with Apple silicon** · Unzip the download and move DHRSS to Applications. The Mac app uses an isolated audio engine. It needs neither microphone permission nor BlackHole. Intel Macs are unsupported.
+
+**Windows x64** · Extract the entire ZIP and keep the folder together. Install [VB-CABLE](https://vb-audio.com/Cable/). In Windows sound settings, set both **CABLE Input** under Playback and **CABLE Output** under Recording to **stereo, 24-bit, 44,100 Hz**. Keep your usual speakers as the default output. Reserve this cable for DHRSS because other audio sent to it can reach your hi-fi. Windows may request input permission for the virtual cable. DHRSS refuses to use a physical microphone as a fallback.
+
+This is a beta. The Mac build has no Apple notarization and the Windows app has no publisher signature. On Windows, open `DHRSS.exe` inside the extracted DHRSS folder. If your system blocks the app, keep its protections enabled. You can [build DHRSS locally](docs/DEVELOPPEMENT.md).
+
+### 2. Connect your player
+
+1. Turn on the player. Open DHRSS on the same home network and allow local network access.
+2. Choose your **Network player**. DHRSS scans automatically. If yours is missing, click **Scan again** or enter the player's local IPv4 address in the same box.
+3. Set **Bridge name in Spotify** to something recognizable, such as **Living Room**.
+4. Click **Get key** and follow [Spotify's instructions](https://developer.spotify.com/personal/documentation/soloist/concepts/authentication). Paste your key into the masked **Spotify Soloist Key** field. Keep it private.
+5. Click **Start bridge**. On the first run, DHRSS downloads Soloist directly from Spotify if it has no local copy. The Mac app also downloads and checks its audio engine. Allow a little extra time.
+
+### 3. Play a song
+
+Start with the amplifier volume low. Spotify can restore a previous playback level.
+
+- If **Start playback from Spotify** is checked, leave the player idle with an empty queue.
+- If the box is off or missing in the automatic profile, open **Music Server → Living Room → Living Room - Live 24-bit** on your player. Substitute your bridge name.
+
+In Spotify, open the device list, select **Living Room** and press play. On Mac, use the Spotify app on that Mac for the first connection. If playback was already running, pause and resume. Select **Lossless** in Spotify's quality settings for the bridge when available.
+
+**Check the source quality in Spotify.** [Soloist supports Lossless up to 24-bit / 44.1 kHz](https://developer.spotify.com/blog/2026-08-13-introducing-spotify-soloist). Your player's WAV display shows the local stream format, which stays at 24 bits even for a 16-bit source. It cannot confirm the source resolution or bit-perfect playback.
+
+## Everyday use
+
+Click the waveform icon in the Mac menu bar or Windows notification area. Closing Preferences leaves the bridge running.
 
 <p>
-  <img src="docs/images/preferences.png" width="49%" alt="Préférences de DHRSS sur Mac avec un pont nommé Salon">
-  <img src="docs/images/live-monitor.png" width="49%" alt="Moniteur DHRSS avec ses deux vumètres et le compteur de trames">
+  <img src="docs/images/preferences.png" width="48%" alt="DHRSS preferences with a Pioneer N-50AE selected">
+  <img src="docs/images/live-monitor.png" width="48%" alt="Live Monitor showing stereo levels and frames sent during a reference signal test">
 </p>
 
-*À gauche, le pont de démonstration « Salon ». À droite, le moniteur alimenté par un court signal de référence.*
-
-## Pourquoi ce projet existe
-
-Le Pioneer N-50AE sait lire du son en 24 bits. Pourtant, dans Spotify Connect, la destination d’origine de notre exemplaire ne proposait pas le mode Lossless. Remplacer un lecteur qui fonctionnait bien pour cette seule raison semblait disproportionné.
-
-DHRSS déplace la partie Spotify sur un ordinateur ou un NAS. Le Pioneer garde son firmware, son entrée Spotify d’origine et son convertisseur. Dans nos essais, nous avons entendu la musique et vu la pochette, le titre, l’artiste et l’album en façade. L’idée s’étend aux autres marques grâce aux fonctions réseau standard de nombreux lecteurs.
-
-```text
-Téléphone  ── choisit le morceau et la destination dans Spotify
-                                    │
-Spotify  ───►  Soloist + DHRSS sur votre ordinateur ou NAS
-                                    │  réseau local
-                                    ▼
-                     Lecteur hi-fi DLNA  ───►  Ampli
-```
-
-Le téléphone sert de télécommande. Le relais doit rester allumé et éveillé. Pour une écoute permanente, un NAS ou un mini-PC convient bien.
-
-## Mon lecteur peut-il fonctionner ?
-
-Cherchez **Music Server**, **Serveur multimédia**, **UPnP** ou **DLNA** sur votre lecteur. Il doit pouvoir lire un flux WAV stéréo 24 bits à 44,1 kHz sans durée connue à l’avance. La lecture d’un fichier FLAC local ne suffit pas à le garantir.
-
-| Votre équipement | Fonctionnement sur Mac et Windows |
+| Menu | What it does |
 | --- | --- |
-| Pioneer N-50AE | Démarrage et actualisation des pochettes activés par défaut. Sélectionnez **Network** et laissez la file vide. |
-| Lecteur qui sait parcourir les albums d’un serveur réseau | Choisissez la piste du pont dans **Music Server**. |
-| Ampli ou lecteur pilotable par une application UPnP | DHRSS propose le démarrage automatique si les commandes et le format WAV sont reconnus. Vous pouvez l’activer après un premier essai. |
-| Uniquement AirPlay, Bluetooth ou Chromecast | DHRSS a besoin d’une entrée UPnP compatible. |
+| **Switch Bridge On / Off** | Starts or stops streaming with your saved settings. |
+| **Preferences…** | Stop the bridge to change the player, name or playback options, then restart it. |
+| **Live Monitor…** | Shows left and right levels, frames sent, buffering, added silence and the six most recent messages. |
+| **Launch at Login** | Starts the bridge when you sign in. Off by default. |
+| **About DHRSS** | Opens this guide. |
+| **Quit DHRSS** | Stops the bridge and closes the app. |
 
-Sur un ampli home cinéma, UPnP peut sembler libre pendant que vous regardez la télévision. Le mode automatique peut alors changer d’entrée. Testez d’abord le mode manuel. DHRSS ne commande ni l’allumage, ni le volume, ni la sourdine.
+Once the app shows **Spotify Soloist Key · Saved**, the key field stays hidden. To replace it, stop the bridge and click **Change key**. Leave the field blank to keep your saved session.
 
-**Essais réels** — Le N-50AE a servi aux essais d’écoute via un Synology Intel. Le mode UPnP générique a été testé avec un lecteur simulé. Nous cherchons des retours sur Denon, Yamaha, Lumin et d’autres marques. [Voir les essais détaillés et partager un résultat](docs/COMPATIBILITE.md).
+DHRSS chooses a profile and shows the controls your player supports. On the Pioneer N-50AE, **Update cover art and track info** can briefly interrupt the sound between tracks. Turn it off to keep the stream open and the first artwork on screen. Gapless playback is not guaranteed.
 
-## Première installation sur ordinateur
+Under **Advanced settings**, use **Check setup** to test the audio setup. When several profiles are available, use **Player profile** to select one manually. Return to **Automatic (recommended)** to restore the playback checkboxes.
 
-### 1. Choisissez la bonne version
+## Troubleshooting
 
-Dans [Téléchargements](https://github.com/elv3n12/DHRSS/releases), ouvrez la version la plus récente, puis la section **Assets**. Les archives « Source code » sont destinées aux personnes qui veulent modifier le programme.
-
-| Ordinateur | Archive DHRSS | Audio |
-| --- | --- | --- |
-| Mac à puce Apple M1 ou plus récente | `DHRSS-macOS-Apple-Silicon.zip` | Moteur isolé, sans pilote audio |
-| PC Windows x64 | `DHRSS-Windows-x64.zip` | [VB-CABLE standard](https://vb-audio.com/Cable/) |
-| PC Linux, Raspberry Pi 64 bits, NAS compatible | [Guide Linux et NAS](docs/LINUX.md) | Intégrée au relais |
-
-- **Mac** — Décompressez l’archive et déplacez DHRSS dans Applications. La version Mac requiert une puce Apple.
-- **Windows** — Faites **Extraire tout** et conservez le dossier complet. Ouvrez ensuite `DHRSS.exe` dans le dossier DHRSS.
-
-Les premières versions sont expérimentales. L’app Mac n’est pas notariée et le programme Windows n’a pas de signature éditeur. Si votre système refuse le lancement, gardez ses protections actives. Les [instructions de construction locale](docs/DEVELOPPEMENT.md) sont disponibles.
-
-### 2. Préparez votre ordinateur
-
-**Mac Apple Silicon** — À partir de la bêta 3, DHRSS reçoit directement le son de Soloist dans un petit environnement Linux isolé. Le Mac ne fournit aucune entrée audio. Aucun accès au microphone ni installation de BlackHole ne sont nécessaires. Si vous venez d’une ancienne version, quittez-la et remplacez l’application. Vous pouvez laisser son autorisation de microphone désactivée.
-
-**Windows** — Installez VB-CABLE. Dans les réglages avancés du son, choisissez **stéréo, 24 bits, 44 100 Hz** pour la lecture **CABLE Input** et l’enregistrement **CABLE Output**. Gardez vos haut-parleurs comme sortie par défaut. Réservez ce câble à DHRSS. Tout son envoyé à ce câble peut arriver sur la chaîne pendant l’écoute. Windows peut demander l’accès à l’entrée audio. DHRSS refuse de se rabattre sur le micro intégré.
-
-### 3. Récupérez le lecteur officiel Spotify Soloist et votre clé
-
-Ouvrez la [page de téléchargement Spotify](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates).
-
-- **Mac Apple Silicon** — Choisissez **Linux ARM64** pour le moteur isolé. Conservez le fichier `.tar.gz` sans le décompresser dans un dossier permanent. Si votre navigateur l’extrait automatiquement, désactivez l’ouverture automatique des téléchargements ou utilisez un autre navigateur.
-- **Windows x64** — Choisissez **x86_64 Windows**. Extrayez le programme dans un dossier permanent.
-
-Connectez-vous avec votre compte Premium et suivez le [guide Spotify pour générer votre clé Soloist](https://developer.spotify.com/personal/documentation/soloist/concepts/authentication). Chaque utilisateur doit avoir sa propre clé. Gardez-la privée.
-
-### 4. Réglez le pont une seule fois
-
-Ouvrez DHRSS et autorisez le réseau local. Au premier lancement, l’application recherche les lecteurs UPnP du réseau. Dans **Preferences**, choisissez votre lecteur dans la liste. Si nécessaire, cliquez sur **Rechercher les lecteurs**. Les appareils qui proposent uniquement de parcourir un serveur peuvent rester invisibles. Vous pouvez aussi saisir leur adresse IPv4 manuellement. Si elle change, relancez la recherche ou réservez-la dans les réglages de votre box.
-
-**DHRSS choisit le profil pour vous.** Les options dépendent du lecteur sélectionné.
-
-- **Démarrer le lecteur automatiquement depuis Spotify** permet de lancer la musique en sélectionnant simplement le pont. Sur un ampli UPnP standard, cette option est désactivée par défaut. Si elle est absente ou décochée, ouvrez la piste en direct dans Music Server.
-- **Actualiser la pochette et les titres à chaque morceau** apparaît sur le Pioneer N-50AE avec démarrage automatique. Décochez cette option pour garder le flux ouvert entre les titres. La première pochette reste alors affichée.
-- **Réglages avancés** apparaît si plusieurs profils sont possibles. Vous pouvez imposer l’un des profils compatibles. Les cases automatiques disparaissent tant qu’un profil est imposé. Pour les retrouver, sélectionnez **Automatique (recommandé)**.
-
-Choisissez le **nom du pont** qui apparaîtra dans Spotify, par exemple « Salon ». Cliquez sur **Choisir** et sélectionnez l’archive Linux ARM64 sur Mac ou `soloist.exe` sur Windows.
-
-Cliquez sur **Vérifier**. Sur Mac, la première préparation télécharge des composants de Debian et [vfkit](https://github.com/crc-org/vfkit), vérifie leurs empreintes et effectue un test audio interne silencieux. Le moteur réserve 640 Mio de mémoire vive pendant son utilisation. Sur Windows, DHRSS contrôle le client et le câble. En mode automatique, il vérifie aussi le lecteur. Saisissez votre clé dans le champ masqué puis cliquez sur **Démarrer DHRSS**. Le client officiel conserve la clé et sa session sur cet ordinateur.
-
-**Première association sur Mac** — Essayez d’abord depuis l’application Spotify du même Mac. La découverte initiale du pont est limitée au réseau privé du lecteur, aux appareils qui partagent les trois premiers nombres de l’adresse IPv4 du Mac. L’annonce temporaire se ferme après association. La présence sur un téléphone dès le premier lancement reste à vérifier.
-
-### 5. Lancez votre premier morceau
-
-1. Réglez l’ampli à faible niveau. Selon la session, Spotify peut restaurer un volume élevé.
-2. Si le démarrage automatique est désactivé ou absent, ouvrez sur le lecteur **Music Server → Salon → Salon - Direct 24 bits** si vous avez choisi le nom Salon. Si le démarrage automatique est activé, laissez le lecteur disponible.
-3. Dans Spotify, ouvrez la liste des appareils, sélectionnez **Salon** et lancez la lecture. Attendez quelques secondes.
-4. Dans Spotify, ouvrez les réglages de qualité de cette destination et choisissez **Lossless** si disponible. Pour changer de titre ou faire une pause, continuez à utiliser Spotify.
-
-**Comment vérifier la qualité ?** Le [client Soloist accepte le Lossless jusqu’à 24 bits / 44,1 kHz](https://developer.spotify.com/blog/2026-08-13-introducing-spotify-soloist). La qualité de départ dépend du morceau et des réglages Spotify. DHRSS produit un WAV 24 bits même lorsque la source est en 16 bits. Le format indiqué en façade décrit le trajet local. Il ne prouve ni la résolution d’origine ni l’identité numérique jusqu’au convertisseur.
-
-## Utilisation quotidienne
-
-Cliquez sur l’icône en forme d’onde dans la barre des menus sur Mac ou dans la zone de notification près de l’horloge sur Windows. Fermer la fenêtre des préférences laisse le pont actif.
-
-| Menu | Fonction |
+| Symptom | What to try |
 | --- | --- |
-| **Switch Bridge On / Off** | Démarre ou arrête le pont en gardant les réglages. |
-| **Preferences…** | Change le lecteur, les options de lecture, le nom affiché dans Spotify et Music Server, le programme Soloist ou la clé. Arrêtez le pont avant de modifier les réglages, puis redémarrez-le. Laissez le champ de clé vide pour conserver celle déjà enregistrée. |
-| **Live Monitor…** | Montre les niveaux gauche et droit, les trames WAV envoyées, la réserve audio, le silence ajouté et les six derniers messages. |
-| **Launch at Login** | Active ou désactive le démarrage du pont à l’ouverture de votre session. Option désactivée initialement. |
-| **About DHRSS** | Ouvre ce guide. |
-| **Quit DHRSS** | Arrête la diffusion et ferme l’application. |
+| The bridge is missing in Spotify | Check the bridge name, key and local network permissions. Use the same home network and avoid guest Wi-Fi. On Mac, try Spotify on that Mac first. |
+| Spotify plays but the frame counter stays still | Open the live track manually or clear the player's queue for automatic playback. Pause and resume Spotify. |
+| The counter advances but the meters stay flat | Check the active Spotify device. On Windows, check VB-CABLE and input permissions. Keep the amplifier low while troubleshooting. |
+| The meters move but the hi-fi is silent | Check the amplifier input and try the live track in Music Server. The player may reject an open-ended WAV stream. |
+| Soloist expired or the download changed | [Import a fresh copy from Spotify](#update-soloist). |
 
-Une trame réunit un échantillon gauche et un droit. Le compteur avance d’environ 44 100 trames par seconde. Il confirme l’envoi au lecteur, même pendant un silence. Les deux vumètres permettent de voir si ces trames contiennent du signal. Le journal de bureau reste en mémoire et disparaît à la fermeture.
+### First connection on Mac stays on “Connecting”
 
-## Si vous n’entendez rien
+Our first Mac setup needed a one-time pairing step. For a Soloist build that supports the saved key, try the following.
 
-**Si Spotify reste sur « Connexion » au premier lancement sur Mac**, voici la procédure qui a permis d’associer notre appareil de test.
-
-1. Arrêtez le pont avec **Switch Bridge Off**. Gardez le dossier de données de DHRSS. Téléchargez en plus le client officiel **Apple Silicon Mac**, extrayez-le puis ouvrez son dossier dans Terminal.
-2. Exécutez la commande suivante en remplaçant `Salon` par le nom de votre pont. Elle utilise la session locale, sans clé à recopier dans le terminal.
+1. Choose **Switch Bridge Off**. Keep the DHRSS data folder. Download the **Apple Silicon Mac** client from [Spotify](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates) for this step only.
+2. Extract it, open Terminal in its folder and run the command below with your bridge name. Never paste your key into a command.
 
 ```sh
-./soloist --pair -n "Salon" -D "$HOME/Library/Application Support/DHRSS/etat"
+./soloist --pair -n "Living Room" -D "$HOME/Library/Application Support/DHRSS/etat"
 ```
 
-3. Sélectionnez le pont dans Spotify. Une fois l’association terminée, la commande se ferme. Relancez **Switch Bridge On** en gardant l’archive **Linux ARM64** sélectionnée dans DHRSS. Choisissez à nouveau le pont et reprenez le morceau.
+3. Select the bridge in Spotify. When pairing finishes, the command exits. Choose **Switch Bridge On**, select the bridge again and play a song.
 
-### Autres vérifications
+## Update Soloist
 
-- **DHRSS absent dans Spotify** — Vérifiez le nom choisi, le Wi-Fi et la clé. Placez les appareils sur le même réseau domestique, hors réseau invité. Autorisez le réseau local pour les applications concernées.
-- **Spotify joue, le compteur reste immobile** — En mode manuel, ouvrez la piste sur le lecteur. En automatique, arrêtez la lecture précédente et videz la file. Mettez Spotify en pause, puis reprenez.
-- **Le compteur avance, les deux niveaux restent à zéro** — Vérifiez la destination active dans Spotify. Sur Windows, vérifiez aussi le câble virtuel et les permissions audio. N’augmentez pas le volume pour compenser une absence de signal.
-- **Les niveaux bougent mais la chaîne reste silencieuse** — Vérifiez la source de l’ampli et la prise en charge du WAV en direct. Essayez le mode manuel.
-- **Coupure entre deux titres sur le Pioneer** — La mise à jour de la pochette peut rouvrir le flux. Décochez l’actualisation de la pochette pour conserver le flux continu. La lecture sans interruption n’est pas garantie.
-- **Le pont fonctionnait puis s’est arrêté** — [Chaque version de Soloist expire 90 jours après sa compilation](https://developer.spotify.com/personal/documentation/soloist/concepts/overview). Téléchargez le nouveau client, arrêtez le pont et sélectionnez le nouveau programme dans Preferences.
+[Spotify builds expire 90 days after the build date](https://developer.spotify.com/personal/documentation/soloist/concepts/overview). If a build expires or the automatic download fails, stop the bridge and get the appropriate file from [Spotify's official downloads](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates).
 
-## Vie privée, limites et licence
+- **Mac** · Choose **ARMv8/AArch64 Linux** for the isolated engine. Keep the `.tar.gz` intact. DHRSS checks automatic downloads against a known checksum. A newer build may require a manual import.
+- **Windows** · Choose **x86_64 Windows**. Use the ZIP or the extracted `soloist.exe`. DHRSS verifies Spotify's signature.
 
-DHRSS utilise un lecteur à la fois sur un réseau de confiance. Le WAV et les pochettes circulent sur le réseau local en HTTP. Ne publiez aucun port sur Internet. La commande de Soloist reste sur la machine. DHRSS ne demande aucun compte supplémentaire. Soloist communique avec Spotify et gère son propre cache.
+Choose **Preferences → Advanced settings → Import Soloist…**, select the file and start the bridge again. Your saved session stays in place. To update DHRSS itself, quit the app and replace it with the new download.
 
-Pour retirer DHRSS, décochez **Launch at Login**, quittez le programme puis supprimez l’application. Pour effacer aussi la session locale, supprimez uniquement son dossier de données, `~/Library/Application Support/DHRSS` sur Mac ou `%LOCALAPPDATA%\DHRSS` sur Windows. Ne partagez jamais ce dossier.
+## Privacy and license
 
-Le [code de DHRSS est sous licence MIT](LICENSE). Spotify Soloist, les pilotes et les bibliothèques tierces gardent leurs propres licences. Le [client officiel est fourni séparément par Spotify](https://developer.spotify.com/personal/documentation/soloist). DHRSS est un projet indépendant pour une écoute personnelle. Aucune affiliation avec Spotify ni avec les marques de matériel. Les [conditions de Spotify](https://www.spotify.com/fr/legal/end-user-agreement/) et sa [politique développeur](https://developer.spotify.com/policy) restent applicables.
+Use one player at a time on a trusted home network. Audio and artwork travel locally over unencrypted HTTP. Keep ports closed to the internet. Soloist connects to Spotify and maintains its own session and cache. Keep your DHRSS data folder private.
+
+To uninstall, turn off **Launch at Login**, quit DHRSS and remove the app. To erase local settings and your saved session too, remove only `~/Library/Application Support/DHRSS` on Mac or `%LOCALAPPDATA%\DHRSS` on Windows.
+
+DHRSS is an independent project for personal listening, unaffiliated with Spotify or equipment manufacturers. [MIT license](LICENSE) covers the DHRSS code. [Spotify Soloist](https://developer.spotify.com/personal/documentation/soloist), drivers and third-party libraries have their own terms. See [Spotify's user terms](https://www.spotify.com/legal/end-user-agreement/) and [developer policy](https://developer.spotify.com/policy).

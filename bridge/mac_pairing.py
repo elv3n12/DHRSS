@@ -17,14 +17,14 @@ def endpoint(address, port, interfaces):
     private_ip(str(guest.ip))
     number = int(port, 16)
     require(guest.network.prefixlen >= 24 and 1024 < number <= 65535,
-            "Adresse du moteur invalide.")
+            "Invalid audio engine address.")
     for name, body in re.findall(r"^(\w+):([^\n]*(?:\n[ \t][^\n]*)*)", interfaces, re.M):
         if not name.startswith("bridge") or "member: vmenet" not in body:
             continue
         for ip in re.findall(r"\binet ([\d.]+)\s", body):
             if ipaddress.IPv4Address(ip) in guest.network and ip != str(guest.ip):
                 return str(guest.ip), number
-    raise ValueError("Réseau isolé inaccessible.")
+    raise ValueError("The audio engine network is unreachable.")
 
 
 class Forward(socketserver.BaseRequestHandler):

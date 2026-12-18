@@ -35,3 +35,10 @@
 - Proposer le démarrage depuis Spotify et les pochettes par défaut sur un N-50AE confirmé. La protection de la source Network reste systématique dans ce profil. Sur un autre lecteur qui annonce le WAV et répond aux commandes de lecture d’état, proposer le démarrage UPnP sur demande. Conserver Music Server en l’absence de capacités confirmées.
 - Réserver le choix manuel aux réglages avancés et limiter ses valeurs aux profils utilisables. Reprendre les anciens modes et comparer l’identité du lecteur avant toute prise de contrôle.
 - Conserver le nom du pont, le client, la clé et la session existants. L’installation sur le Mac avec relance et reprise de la musique est demandée. Aucun changement de configuration sur le NAS.
+
+## 2026-12-18 · Simpler desktop setup in English
+
+- Use English throughout the desktop interface, live monitor, installation guide, command help and README. Keep existing NAS commands working alongside English aliases.
+- Show a player picker, the name people see in Spotify and a masked Spotify Soloist Key. Reuse an existing session, collapse its key field and keep manual import, diagnostics and compatible profiles under Advanced settings.
+- Download Soloist directly from Spotify on the user's computer when needed. Never ship it with DHRSS. Verify the pinned Linux ARM64 archive before automatic installation on Mac and require Spotify's Windows signature for the executable. Support explicit manual import of new official builds.
+- Migrate an existing local client without copying its path into new settings. Keep the saved bridge name, pairing and network player. No physical Windows receiver test has been performed.

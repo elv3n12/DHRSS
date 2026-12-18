@@ -24,21 +24,21 @@ def powershell(script, **env):
 
 def validate(binary):
     require(WINDOWS and binary.is_file() and binary.name.lower() == "soloist.exe",
-            "Sélectionnez le programme Soloist extrait de l’archive officielle.")
+            "Choose soloist.exe from the official Spotify download.")
     valid = powershell(
         "$s = Get-AuthenticodeSignature -LiteralPath $env:DHRSS_BINARY; "
         "if (($s.Status -eq 'Valid') -and ($s.SignerCertificate.Subject -match "
         "'(^|, )CN=Spotify AB(,|$)')) { 'OK' }", DHRSS_BINARY=str(binary)) == "OK"
-    require(valid, "Signature Spotify non reconnue. Téléchargez le client officiel adapté à votre système.")
+    require(valid, "Invalid Spotify signature. Download the official Windows version.")
     info = sp.run([str(binary), "--help"], timeout=8, stdout=sp.PIPE, stderr=sp.STDOUT,
                   creationflags=FLAGS, check=True)
     require(b"--audio-device" in info.stdout and b"setup-api-key" in info.stdout,
-            "Cette version de Soloist ne fournit pas les commandes audio nécessaires.")
+            "This Soloist version lacks the required audio controls.")
 
 
 def select_device(sd):
     """Refuser toute autre entrée, y compris le microphone par défaut."""
-    require(WINDOWS, "Le câble virtuel est réservé à Windows.")
+    require(WINDOWS, "The virtual cable is only used on Windows.")
     api = "Windows WASAPI"
     hosts = sd.query_hostapis()
     devices = [(i, dev) for i, dev in enumerate(sd.query_devices())
@@ -48,19 +48,19 @@ def select_device(sd):
     driver = "VB-CABLE"
     require(len(inputs) == len(outputs) == 1 and inputs[0][1]["max_input_channels"] >= 2
             and outputs[0][1]["max_output_channels"] >= 2,
-            f"Vérifiez l’installation de {driver}, puis relancez DHRSS.")
+            f"Check your {driver} installation and restart DHRSS.")
     index, device = inputs[0]
     out, speaker = outputs[0]
     require(hosts[speaker["hostapi"]]["default_output_device"] != out,
-            "Gardez vos haut-parleurs comme sortie système pour isoler la musique.")
+            "Keep your speakers as the default Windows output to isolate music.")
     require(all(int(d["default_samplerate"]) == 44100 for d in (device, speaker)),
-            f"Réglez {driver} sur 44 100 Hz, puis relancez DHRSS.")
+            f"Set both {driver} endpoints to 44,100 Hz and restart DHRSS.")
     ids = powershell(
         "Get-PnpDevice -Class AudioEndpoint -PresentOnly | "
         "Where-Object { $_.FriendlyName -like 'CABLE Input (VB-Audio*' -and $_.Status -eq 'OK' } | "
         "ForEach-Object { $_.InstanceId.Split('\\')[-1] }").splitlines()
     require(len(ids) == 1 and re.fullmatch(r"\{0\.0\.0\.00000000\}\.\{[0-9A-Fa-f-]{36}\}", ids[0]),
-            "La sortie de lecture VB-CABLE est introuvable.")
+            "Windows could not find the VB-CABLE playback device.")
     uid = ids[0]
     return index, uid
 
@@ -76,11 +76,11 @@ class Audio:
         self.previous = None
 
     def associate(self, key):
-        require(key and not any(c.isspace() for c in key), "Vérifiez votre clé Soloist.")
+        require(key and not any(c.isspace() for c in key), "Check your Spotify Soloist Key.")
         result = sp.run([str(self.binary), "setup-api-key", "-D", self.state],
                         input=(key + "\n").encode(), stdout=sp.DEVNULL, stderr=sp.DEVNULL,
                         creationflags=FLAGS, timeout=15)
-        require(not result.returncode, "Soloist n’a pas pu enregistrer la clé.")
+        require(not result.returncode, "Could not save your Spotify Soloist Key.")
 
     def receive(self, data, frames, timing, status):
         target = self.output
@@ -94,10 +94,10 @@ class Audio:
         return self.stream.active and not self.failure.is_set()
 
     def now(self):
-        require(self.route(), "L’entrée audio virtuelle s’est interrompue.")
+        require(self.route(), "The virtual audio connection was interrupted.")
         code = self.client.poll()
-        require(code != 10, "Soloist a expiré. Sélectionnez une nouvelle version.")
-        require(code is None, f"Soloist s’est arrêté (code {code}). Vérifiez la clé et la sortie audio.")
+        require(code != 10, "Soloist expired. Import a new version in Advanced settings.")
+        require(code is None, f"Soloist stopped (code {code}). Check your Spotify Soloist Key and audio output.")
         result = sp.run([str(self.binary), "ctl", "now", "--json", "-D", self.state],
                         stdout=sp.PIPE, stderr=sp.DEVNULL, timeout=4, creationflags=FLAGS)
         if result.returncode:
@@ -116,7 +116,7 @@ class Audio:
             stream = sd.RawInputStream(device=index, samplerate=44100, channels=2, dtype="int24",
                                        callback=self.receive, dither_off=True)
         except sd.PortAudioError as error:
-            raise ValueError("Vérifiez les permissions audio et le format du câble virtuel.") from error
+            raise ValueError("Check your audio permissions and VB-CABLE format.") from error
         with stream as self.stream:
             cmd = [str(self.binary), "-D", self.state, "-C", str(self.root / "cache"), "-z", "100",
                    "-n", self.name, "--audio-device", uid, "--ws", "127.0.0.1:0", "--initial-volume", "10"]

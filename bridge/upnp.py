@@ -25,21 +25,21 @@ def bridge_name(value):
     name = value.strip()
     require(0 < len(name) <= 40 and len(name.encode("utf-8")) <= 63
             and name.isprintable() and not name.startswith("-"),
-            "Choisissez un nom de 1 à 40 caractères, sans tiret initial (63 octets maximum).")
+            "Use 1–40 characters (up to 63 bytes). The name cannot start with a hyphen.")
     return name
 
 
 def private_ip(value):
     addr = ipaddress.IPv4Address(value)
     require(any(addr in ipaddress.ip_network(n) for n in
-                ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")), "Adresse hors réseau privé.")
+                ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")), "Use a private IPv4 address.")
     return str(addr)
 
 
 def endpoint(url, ip):
     u = urllib.parse.urlsplit(url)
     require(u.scheme == "http" and u.hostname == ip and u.username is None and not u.fragment,
-            "URL UPnP hors du lecteur identifié.")
+            "The UPnP address does not match the selected player.")
     return u.port or 80, u.path + ("?" + u.query if u.query else "")
 
 
@@ -54,10 +54,10 @@ def xml_request(ip, url, payload=None, action=None, timeout=4):
                          {"Content-Type": 'text/xml; charset="utf-8"', "SOAPACTION": f'"{action}"'})
         response = conn.getresponse()
         data = response.read(500001)
-        require(len(data) <= 500000 and b"<!DOCTYPE" not in data.upper(), "Réponse XML inattendue.")
+        require(len(data) <= 500000 and b"<!DOCTYPE" not in data.upper(), "Unexpected XML response.")
         node = ET.fromstring(data)
         code = node.findtext(".//{*}errorCode", "")
-        require(response.status == 200 and not code, f"Commande {action}, HTTP {response.status}, UPnP {code}")
+        require(response.status == 200 and not code, f"Command {action}, HTTP {response.status}, UPnP {code}")
         return node
     finally:
         conn.close()
@@ -72,11 +72,11 @@ SEARCH = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\n"
 def renderer_location(data, ip):
     private_ip(ip)
     lines = data.decode("latin1").splitlines()
-    require(lines and re.match(r"^HTTP/1\.[01] 200\b", lines[0]), "Réponse SSDP incorrecte.")
+    require(lines and re.match(r"^HTTP/1\.[01] 200\b", lines[0]), "Invalid SSDP response.")
     fields = {k.lower().strip(): v.strip() for k, v in
               (s.split(":", 1) for s in lines[1:] if ":" in s)}
     require(re.fullmatch(r"urn:schemas-upnp-org:device:MediaRenderer:[1-9][0-9]*",
-                         fields.get("st", ""), re.I), "Annonce non audio.")
+                         fields.get("st", ""), re.I), "This device is not a UPnP media renderer.")
     url = fields.get("location", "")
     endpoint(url, ip)
     return url
@@ -125,7 +125,7 @@ def describe_candidate(candidate):
         label = name or description_name(manufacturer)
         if model and model.casefold() not in label.casefold():
             label = (label + " · " + model).strip(" ·")
-        return {"ip": ip, "label": label or "Lecteur UPnP", "model": model,
+        return {"ip": ip, "label": label or "UPnP player", "model": model,
                 "pioneer": model == "N-50AE" and "Pioneer" in manufacturer}
     except (ValueError, OSError, ET.ParseError, http.client.HTTPException, StopIteration):
         return None
@@ -146,7 +146,7 @@ def discover(ip, local):
             udn = renderer_device(root).findtext("{*}UDN", "")
             identity = hashlib.sha256("\0".join((manufacturer, model, udn)).encode()).hexdigest()
             return services, manufacturer, model, identity
-    raise ValueError("Aucun MediaRenderer UPnP à cette adresse. Essayer le mode catalogue.")
+    raise ValueError("No UPnP player found at this address. Try Music Server.")
 
 
 def renderer_device(root):
@@ -154,7 +154,7 @@ def renderer_device(root):
     devices = [d for d in root.iterfind(".//{*}device")
                if re.fullmatch(r"urn:schemas-upnp-org:device:MediaRenderer:[1-9][0-9]*",
                                d.findtext("{*}deviceType", ""))]
-    require(len(devices) == 1, "Lecteur UPnP absent ou plusieurs zones. Utiliser le catalogue.")
+    require(len(devices) == 1, "No player or multiple zones detected. Use Music Server.")
     return devices[0]
 
 
@@ -168,12 +168,12 @@ def parse_renderer(root, url, ip):
         match = re.fullmatch(r"urn:schemas-upnp-org:service:(\w+):[1-9][0-9]*", kind)
         if match and match[1] in ACTIONS:
             path = item.findtext("{*}controlURL")
-            require(path and match[1] not in services, "Déclaration de service ambiguë.")
+            require(path and match[1] not in services, "Ambiguous service description.")
             control = urllib.parse.urljoin(base, path)
             endpoint(control, ip)
             services[match[1]] = kind, control
     require({"AVTransport", "ConnectionManager"} <= services.keys(),
-            "Services AVTransport ou ConnectionManager absents. Utiliser le catalogue.")
+            "AVTransport or ConnectionManager unavailable. Use Music Server.")
     return services, dev.findtext("{*}manufacturer", ""), dev.findtext("{*}modelName", "")
 
 
@@ -188,7 +188,7 @@ def wav_type(sink, *, allow_wildcard=True):
             return mime
     if allow_wildcard and ("*" in types or "audio/*" in types):
         return "audio/wav"
-    raise ValueError("Aucun format WAV annoncé sur HTTP. Essayer le catalogue.")
+    raise ValueError("No WAV support advertised over HTTP. Try Music Server.")
 
 
 def empty_next(media):
@@ -201,7 +201,7 @@ class Renderer:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
             route.connect((self.ip, 1900))
             self.local = private_ip(route.getsockname()[0])
-        require(self.local != self.ip, "Adresses du relais et du lecteur identiques.")
+        require(self.local != self.ip, "The bridge and player must have different IP addresses.")
         self.services, self.manufacturer, self.model, self.identity = discover(self.ip, self.local)
 
     def call(self, name, **params):
@@ -217,7 +217,7 @@ class Renderer:
                 f'<u:{name} xmlns:u="{kind}">{body}</u:{name}></s:Body></s:Envelope>')
         tree = xml_request(self.ip, url, soap, kind + "#" + name)
         reply = tree.find(f".//{{*}}{name}Response")
-        require(reply is not None, f"Réponse {name} absente.")
+        require(reply is not None, f"No response to {name}.")
         return {e.tag.split("}")[-1]: e.text or "" for e in reply}
 
     def state(self):
@@ -227,10 +227,10 @@ class Renderer:
         return wav_type(self.call("GetProtocolInfo").get("Sink", ""))
 
     def check_free(self):
-        require(self.state() in ("STOPPED", "NO_MEDIA_PRESENT"), "Transport déjà occupé.")
+        require(self.state() in ("STOPPED", "NO_MEDIA_PRESENT"), "The player is already busy.")
         media = self.call("GetMediaInfo")
         require(media.get("NrTracks") == "0" and media.get("CurrentURI") == "" and empty_next(media),
-                "Une file de lecture est chargée ou son état est inconnu.")
+                "The playback queue is in use or its status is unknown.")
 
     def owns(self, url):
         media = self.call("GetMediaInfo")
@@ -248,15 +248,15 @@ def diagnose(ip):
     unit = Renderer(ip)
     # Le constructeur et le modèle proviennent d’un document XML du réseau.
     label = " ".join((unit.manufacturer, unit.model))
-    print("Lecteur", "".join(c for c in label if c.isprintable())[:128])
-    print("Format annoncé", unit.audio_type())
+    print("Player", "".join(c for c in label if c.isprintable())[:128])
+    print("Advertised format", unit.audio_type())
     unit.check_free()
-    print("Transport UPnP libre. Vérifier manuellement l’entrée active sur l’ampli.")
-    print("La lecture d’un WAV 24 bits sans durée reste à tester sur ce modèle.")
+    print("UPnP playback is available. Check the active input on your amplifier.")
+    print("Live 24-bit WAV playback still needs testing on this player.")
 
 if __name__ == "__main__":
     players = find_players()
     for player in players:
         print(player["label"], "•", player["ip"])
     if not players:
-        print("Aucun lecteur UPnP détecté. Vérifiez le réseau local ou utilisez le mode manuel.")
+        print("No UPnP players found. Check your local network or use manual mode.")

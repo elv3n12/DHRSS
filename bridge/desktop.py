@@ -1,4 +1,4 @@
-"""DHRSS pour Mac Apple Silicon et PC Windows x64."""
+"""DHRSS for Apple silicon and Windows x64."""
 import contextlib
 import json
 import logging
@@ -14,6 +14,7 @@ import webbrowser
 from tray import Tray, login, WINDOWS
 from profiles import Choice, Detection, LABELS, probe, restore
 from monitor import Meter, Monitor
+from client_setup import prepare_client
 
 if not WINDOWS and not getattr(sys, "frozen", False):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -26,13 +27,13 @@ SITE = "https://developer.spotify.com/personal/documentation/soloist/"
 GUIDE = "https://github.com/elv3n12/DHRSS#readme"
 MODES = {label: mode for mode, label in LABELS.items()}
 HELP = {
-    "catalogue": "Sur le lecteur, ouvrez Music Server → {name} et choisissez la piste en direct.",
-    "upnp": "Ce mode peut changer l’entrée de l’ampli. Vérifiez qu’il est libre avant de lancer Spotify.",
-    "pioneer": "L’entrée Network doit être libre. Le changement de pochette peut interrompre brièvement le son.",
-    "continu": "L’entrée Network doit être libre. Le flux reste ouvert et la première pochette est conservée.",
+    "catalogue": "On your player, open Music Server → {name} and select the live track.",
+    "upnp": "Starting playback may switch your receiver’s input.",
+    "pioneer": "Leave Network free. Artwork changes may briefly interrupt playback.",
+    "continu": "Leave Network free. The first track’s artwork stays on screen.",
 }
-STATUS = {"idle": "Prêt. Choisissez DHRSS dans Spotify.", "playing": "Spotify en lecture",
-          "paused": "En pause", "buffering": "Chargement de la musique…"}
+STATUS = {"idle": "Ready. Select DHRSS in Spotify.", "playing": "Playing from Spotify",
+          "paused": "Paused", "buffering": "Buffering…"}
 BG, TEXT, MUTED, ACCENT = "#f4f4ef", "#172b2b", "#486361", "#006e60"
 FONT = "Segoe UI" if WINDOWS else "Helvetica Neue"
 
@@ -41,9 +42,9 @@ def home():
     base = Path(os.environ["LOCALAPPDATA"]) if WINDOWS else Path.home() / "Library/Application Support"
     folder = base / "DHRSS"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    require(not folder.is_symlink() and folder.is_dir(), "Dossier de réglages invalide.")
+    require(not folder.is_symlink() and folder.is_dir(), "Invalid settings folder.")
     if not WINDOWS:
-        require(folder.stat().st_uid == os.getuid(), "Vérifier le propriétaire du dossier DHRSS.")
+        require(folder.stat().st_uid == os.getuid(), "Check ownership of the DHRSS folder.")
         folder.chmod(0o700)
     return folder
 
@@ -55,21 +56,26 @@ class Report(logging.Handler):
 
     def emit(self, record):
         args = getattr(record, "msg", "")
-        if "Le lecteur à cette adresse a changé" in str(args):
-            self.events.put(("message", "Le lecteur à cette adresse a changé. Relancez la recherche."))
-        elif str(args).startswith("Interruption"):
-            self.events.put(("message", "Le lecteur a interrompu ou refusé le flux. Vérifiez la source et la file."))
-        elif str(args).startswith("Connexion"):
-            self.events.put(("message", "Connexion au lecteur…"))
-        elif "blocs non nuls" in str(args) and not str(args).startswith("Fin"):
-            self.events.put(("message", "Diffusion en cours  ·  WAV stéréo 24 bits / 44,1 kHz"))
+        if "The player at this address has changed" in str(args):
+            self.events.put(("message", "The player at this address has changed. Scan again."))
+        elif str(args).startswith("Interrupted"):
+            self.events.put(("message", "Playback interrupted. Check the player input and queue."))
+        elif str(args).startswith("Connecting"):
+            self.events.put(("message", "Connecting to your player…"))
+        elif "nonzero blocks" in str(args) and not str(args).startswith("End"):
+            self.events.put(("message", "Streaming  ·  Stereo WAV, 24-bit / 44.1 kHz"))
 
 
-def perform(options, key, check, events, stop, folder, meter):
+def perform(options, key, check, events, stop, folder, meter, legacy=""):
     try:
         ip = private_ip(options["ip"])
         target = reader(ip)
-        binary = Path(options["client"])
+        state = folder / "etat"
+        if not check and not key and not (state.is_dir() and any(state.iterdir())):
+            raise ValueError("Enter your Spotify Soloist Key to start the bridge.")
+        binary = prepare_client(folder, WINDOWS, events, legacy)
+        if stop.is_set():
+            return
         mode = options["mode"]
         if WINDOWS:
             from desktop_audio import Audio, select_device, validate
@@ -77,25 +83,23 @@ def perform(options, key, check, events, stop, folder, meter):
             if check:
                 import sounddevice as sd
                 select_device(sd)
-            checked = "Client et VB-CABLE disponibles."
+            checked = "Soloist and VB-CABLE are ready."
         else:
             from mac_engine import VirtualAudio, prepare
             engine = prepare(binary, folder, events, verify=check)
-            checked = "Moteur isolé vérifié en PCM 24 bits."
+            checked = "24-bit PCM output verified."
         if check:
             if mode != "catalogue":
                 unit = Renderer(ip)
-                require(unit.identity == options["identity"], "Le lecteur a changé. Relancez la recherche.")
+                require(unit.identity == options["identity"], "Player changed. Scan again.")
                 unit.audio_type()
                 unit.check_free()
                 if mode in ("pioneer", "continu"):
-                    require(unit.model == "N-50AE", "Choisissez le mode UPnP ou manuel pour ce modèle.")
-                checked += " Transport UPnP disponible."
+                    require(unit.model == "N-50AE", "Choose UPnP or Music Server for this player.")
+                checked += " UPnP control is available."
             events.put(("message", checked))
             return
-        (folder / "etat").mkdir(mode=0o700, exist_ok=True)
-        if not key and not any((folder / "etat").iterdir()):
-            raise ValueError("Saisissez votre clé Soloist pour la première utilisation.")
+        state.mkdir(mode=0o700, exist_ok=True)
         if WINDOWS:
             client = Audio(binary, folder, events, options["name"])
             if key:
@@ -116,11 +120,11 @@ def perform(options, key, check, events, stop, folder, meter):
                       mode == "continu", client.engine, stop, options["name"], meter, options["identity"])
         finally:
             relay.LOG.removeHandler(handler)
-        events.put(("message", "Pont arrêté."))
+        events.put(("message", "Bridge stopped."))
     except ValueError as exc:
         events.put(("message", str(exc)))
     except Exception as exc:
-        events.put(("message", f"Échec du démarrage ({type(exc).__name__}). Consultez le guide."))
+        events.put(("message", f"Could not start ({type(exc).__name__}). See the setup guide."))
     finally:
         events.put(("done", None))
 
@@ -138,7 +142,7 @@ class Window:
             settings = json.loads((folder / "reglages.json").read_text(encoding="utf-8"))
             if isinstance(settings, dict):
                 options = settings
-        root.title("DHRSS   ·   DLNA Hi-Res Streaming Server")
+        root.title("DHRSS   ·   Preferences")
         root.configure(background=BG)
         root.resizable(False, False)
         root.protocol("WM_DELETE_WINDOW", root.withdraw)
@@ -147,18 +151,21 @@ class Window:
         style.theme_use("clam")
         style.configure(".", font=(FONT, 12), foreground=TEXT, background=BG)
         style.configure("TEntry", padding=8, fieldbackground="white", bordercolor="#c5ceca")
-        style.configure("TCombobox", padding=7)
+        style.configure("TCombobox", padding=7, bordercolor="#c5ceca", fieldbackground="white")
+        style.map("TCombobox", fieldbackground=[("disabled", "#e7ebe8"), ("readonly", "white")])
+        style.map("TEntry", foreground=[("disabled", MUTED)], fieldbackground=[("disabled", "#e7ebe8")])
         style.configure("TButton", padding=(12, 8), background="#e0e8e4", borderwidth=0)
         style.configure("More.TButton", padding=(0, 4), background=BG, foreground=ACCENT, borderwidth=0,
                         font=(FONT, 12, "bold"))
         style.map("More.TButton", background=[("active", "#e0e8e4")])
         style.configure("TCheckbutton", padding=(0, 2), indicatorcolor="white", background=BG)
-        style.map("TCheckbutton", indicatorcolor=[("selected", ACCENT)], foreground=[("disabled", MUTED)])
+        style.map("TCheckbutton", indicatorcolor=[("selected", "#b8ecde")], foreground=[("disabled", MUTED)])
         style.configure("Play.TButton", background=ACCENT, foreground="white", font=(FONT, 13, "bold"))
-        style.map("Play.TButton", background=[("active", "#005249"), ("disabled", MUTED)])
+        style.map("Play.TButton", foreground=[("disabled", "white")],
+                  background=[("disabled", MUTED), ("active", "#005249")])
         box = tk.Frame(root, bg=BG, padx=24, pady=13)
         box.grid()
-        box.columnconfigure(0, weight=1)
+        box.columnconfigure(0, weight=1, minsize=302)
         self.name = tk.StringVar(value=options.get("name", "DHRSS"))
         saved = options.get("ip", "")
         self.players = {}
@@ -167,10 +174,12 @@ class Window:
         if label and saved:
             self.players[label] = {"ip": saved, "label": label}
         self.ip = tk.StringVar(value=label or saved)
-        self.file = tk.StringVar(value=options.get("client", ""))
+        self.legacy = options.get("client", "")
+        self.first = not (saved and (folder / "etat").is_dir() and any((folder / "etat").iterdir()))
+        self.intro = "First start downloads Soloist directly from Spotify." if self.first else ""
         self.key = tk.StringVar()
         self.saved = {saved: options.get("last_profile", options)} if saved else {}
-        self.background = "--background" in sys.argv and bool(saved)
+        self.background = "--background" in sys.argv and not self.first
         self.detected = self.debounce = None
         self.generation = 0
         self.pending = self.expanded = False
@@ -178,7 +187,7 @@ class Window:
         self.autoplay = tk.BooleanVar()
         self.covers = tk.BooleanVar()
         self.hint = tk.StringVar()
-        self.status = tk.StringVar(value="Baissez le niveau de l’ampli avant la première écoute.")
+        self.status = tk.StringVar(value=self.intro)
         self.controls = []
 
         def label(row, title, size=12, color=TEXT, bold=True, **kw):
@@ -191,69 +200,71 @@ class Window:
             w = tk.Label(box, text=text + "  ↗", fg=ACCENT, bg=BG, cursor="hand2", font=(FONT, 11))
             w.grid(row=row, column=1, sticky="e", pady=(8, 3))
             w.bind("<Button-1>", lambda event: webbrowser.open(url))
+            return w
 
         def field(row, variable, **kw):
             w = ttk.Entry(box, textvariable=variable, width=38, **kw)
-            w.grid(row=row, column=0, columnspan=1 if row == 8 else 2, sticky="ew")
+            w.grid(row=row, column=0, columnspan=2, sticky="ew")
             self.controls.append(w)
+            return w
 
-        label(0, "DHRSS", 26, ACCENT)
-        link(0, "Guide", GUIDE)
-        label(1, "DLNA Hi-Res Streaming Server", 14)
-        label(2, "01    Lecteur réseau ou adresse IP")
-        name_label = tk.Label(box, text="Nom du pont", bg=BG, fg=TEXT, font=(FONT, 12, "bold"))
-        name_label.grid(row=2, column=1, sticky="w", padx=(8, 0), pady=(8, 3))
-        self.picker = ttk.Combobox(box, textvariable=self.ip, width=35, values=list(self.players))
-        self.picker.grid(row=3, column=0, sticky="ew")
-        self.controls.append(self.picker)
-        name_entry = ttk.Entry(box, textvariable=self.name, width=22)
-        name_entry.grid(row=3, column=1, sticky="ew", padx=(8, 0))
-        self.controls.append(name_entry)
-        self.search = ttk.Button(box, text="Rechercher les lecteurs", command=self.scan)
-        self.search.grid(row=4, column=1, padx=(8, 0), pady=(7, 0), sticky="ew")
-        self.controls.append(self.search)
-        self.summary = tk.StringVar()
-        tk.Label(box, textvariable=self.summary, bg=BG, fg=ACCENT, anchor="w", justify="left",
-                 font=(FONT, 12, "bold"), wraplength=310).grid(row=4, column=0, sticky="ew", pady=(7, 0))
-
-        options_box = tk.Frame(box, bg=BG)
-        options_box.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(5, 0))
-        options_box.columnconfigure(1, weight=1)
-        self.autoplay_btn = ttk.Checkbutton(options_box, variable=self.autoplay, command=self.changed,
-                                             text="Démarrer le lecteur automatiquement depuis Spotify")
-        self.autoplay_btn.grid(row=0, column=0, columnspan=2, sticky="w", pady=2)
-        self.covers_btn = ttk.Checkbutton(options_box, variable=self.covers, command=self.changed,
-                                          text="Actualiser la pochette et les titres à chaque morceau")
-        self.covers_btn.grid(row=1, column=0, columnspan=2, sticky="w", pady=2)
-        self.controls.extend((self.autoplay_btn, self.covers_btn))
-        tk.Label(options_box, textvariable=self.hint, bg=BG, fg=MUTED, anchor="w", justify="left",
-                 font=(FONT, 12), wraplength=510).grid(row=2, column=0, columnspan=2, sticky="ew", pady=(3, 5))
-        self.advanced = ttk.Button(options_box, command=self.toggle_advanced, style="More.TButton")
-        self.advanced.grid(row=3, column=0, sticky="w")
-        self.combo = ttk.Combobox(options_box, textvariable=self.profile, width=34, state="readonly")
-        self.combo.grid(row=3, column=1, sticky="ew", padx=(8, 0))
-        self.combo.bind("<<ComboboxSelected>>", self.changed)
-        self.controls.append(self.combo)
-        ttk.Separator(box).grid(row=6, column=0, columnspan=2, sticky="ew", pady=(10, 0))
-        label(7, "02    Programme Soloist" if WINDOWS else "02    Soloist Linux ARM64 (.tar.gz)")
-        link(7, "Télécharger", SITE + "reference/downloads-and-updates")
-        field(8, self.file)
-        browse = ttk.Button(box, text="Choisir…", command=self.choose)
-        browse.grid(row=8, column=1, padx=(8, 0), sticky="e")
-        self.controls.append(browse)
-        label(9, "Clé personnelle · à la première utilisation")
-        link(9, "Obtenir la clé", SITE + "concepts/authentication")
-        field(10, self.key, show="•")
+        label(0, "DHRSS", 23, ACCENT)
+        link(0, "Setup guide", GUIDE)
+        label(1, "Network player")
+        self.picker = ttk.Combobox(box, textvariable=self.ip, width=30, values=list(self.players))
+        self.picker.grid(row=2, column=0, sticky="ew")
+        self.search = ttk.Button(box, text="Scan again", width=10, command=self.scan)
+        self.search.grid(row=2, column=1, padx=(8, 0), sticky="ew")
+        self.controls.extend((self.picker, self.search))
+        label(3, "Bridge name in Spotify")
+        field(4, self.name)
+        self.key_label = label(5, "Spotify Soloist Key")
+        self.key_link = link(5, "Get key", "https://developer.spotify.com/dashboard/soloist")
+        self.key_entry = field(6, self.key, show="•")
+        self.change_key = ttk.Button(box, text="Change key", command=self.edit_key, style="More.TButton")
+        self.change_key.grid(row=5, column=1, sticky="e", pady=(8, 3))
+        self.controls.append(self.change_key)
+        self.change_key.grid_remove()
+        if not self.first:
+            self.saved_label()
         if WINDOWS:
-            label(11, "Sortie audio dédiée  ·  VB-CABLE", 11, MUTED, False)
-            link(11, "Installer", "https://vb-audio.com/Cable/")
-        else:
-            label(11, "Moteur isolé  ·  Aucun accès au micro du Mac", 11, MUTED, False)
-        self.play = ttk.Button(box, text="Démarrer DHRSS", style="Play.TButton", command=self.toggle)
-        self.play.grid(row=12, column=0, sticky="ew", pady=10)
-        self.check = ttk.Button(box, text="Vérifier", command=lambda: self.start(True))
-        self.check.grid(row=12, column=1, sticky="ew", padx=(8, 0))
-        label(13, "", 12, ACCENT, False, textvariable=self.status, wraplength=495, height=2)
+            label(7, "VB-CABLE required for Windows", 11, MUTED, False)
+            link(7, "Get VB-CABLE", "https://vb-audio.com/Cable/")
+
+        group = tk.Frame(box, bg=BG)
+        group.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        self.autoplay_btn = ttk.Checkbutton(group, variable=self.autoplay, command=self.changed,
+                                             text="Start playback from Spotify")
+        self.autoplay_btn.grid(row=0, column=0, sticky="w")
+        self.covers_btn = ttk.Checkbutton(group, variable=self.covers, command=self.changed,
+                                          text="Update cover art and track info")
+        self.covers_btn.grid(row=1, column=0, sticky="w")
+        self.controls.extend((self.autoplay_btn, self.covers_btn))
+        tk.Label(group, textvariable=self.hint, bg=BG, fg=MUTED, anchor="w", justify="left",
+                 font=(FONT, 12), wraplength=400).grid(row=2, column=0, sticky="ew", pady=(4, 5))
+        self.advanced = ttk.Button(box, command=self.toggle_advanced, style="More.TButton")
+        self.advanced.grid(row=9, column=0, sticky="w")
+        self.extra = tk.Frame(box, bg=BG)
+        self.extra.grid(row=10, column=0, columnspan=2, sticky="ew", pady=(3, 5))
+        self.extra.columnconfigure(1, weight=1)
+        self.summary = tk.StringVar()
+        self.profile_label = tk.Label(self.extra, textvariable=self.summary, bg=BG, fg=TEXT,
+                                      font=(FONT, 12, "bold"), anchor="w")
+        self.profile_label.grid(row=0, column=0, sticky="w", padx=(0, 8))
+        self.combo = ttk.Combobox(self.extra, textvariable=self.profile, width=29, state="readonly")
+        self.combo.grid(row=0, column=1, columnspan=2, sticky="ew")
+        self.combo.bind("<<ComboboxSelected>>", self.changed)
+        self.check = ttk.Button(self.extra, text="Check setup", command=lambda: self.start(True))
+        self.check.grid(row=1, column=0, sticky="w", pady=(6, 0))
+        self.importer = ttk.Button(self.extra, text="Import Soloist…", command=self.choose)
+        self.importer.grid(row=1, column=1, sticky="w", padx=8, pady=(6, 0))
+        official = ttk.Button(self.extra, text="Get Soloist ↗", style="More.TButton",
+                              command=lambda: webbrowser.open(SITE + "reference/downloads-and-updates"))
+        official.grid(row=1, column=2, sticky="e", pady=(6, 0))
+        self.controls.extend((self.combo, self.check, self.importer))
+        self.play = ttk.Button(box, text="Start bridge", style="Play.TButton", command=self.toggle)
+        self.play.grid(row=11, column=0, columnspan=2, sticky="ew", pady=(9, 0))
+        label(12, "", 12, ACCENT, False, textvariable=self.status, wraplength=405)
         self.status.trace_add("write", self.report)
         self.tray.update(False, self.status.get())
         self.name.trace_add("write", self.help)
@@ -264,6 +275,19 @@ class Window:
         self.selected()
         if not saved and "--self-test" not in sys.argv:
             root.after(350, self.scan)
+
+    def saved_label(self):
+        self.key_label.configure(text="Spotify Soloist Key   ·   Saved")
+        self.key_link.grid_remove()
+        self.key_entry.grid_remove()
+        self.change_key.grid()
+
+    def edit_key(self):
+        self.change_key.grid_remove()
+        self.key_label.configure(text="Spotify Soloist Key   ·   Optional")
+        self.key_link.grid()
+        self.key_entry.grid()
+        self.key_entry.focus_set()
 
     def toggle_advanced(self):
         self.expanded = not self.expanded
@@ -307,7 +331,7 @@ class Window:
             try:
                 result = probe(ip)
             except Exception:
-                result = Detection(reason="Identification du lecteur impossible")
+                result = Detection(reason="Could not identify your player")
             self.events.put(("detected", (generation, ip, result)))
         threading.Thread(target=worker, daemon=True).start()
 
@@ -325,16 +349,16 @@ class Window:
         self.buttons()
         self.help()
         if previous.get("identity") and result.identity and previous["identity"] != result.identity:
-            self.status.set("Le lecteur à cette adresse a changé. Vérifiez votre sélection.")
+            self.status.set("The player at this address has changed. Check your selection.")
             self.background = False
             self.show()
         elif self.background:
             self.background = False
             self.start(False)
         elif result.reason:
-            self.status.set(result.reason + ". Essayez Music Server ou relancez la recherche.")
+            self.status.set(result.reason + ". Try Music Server or scan again.")
         else:
-            self.status.set("Lecteur reconnu. Les réglages s’appliqueront au démarrage du pont.")
+            self.status.set(self.intro)
 
     def buttons(self):
         if self.active:
@@ -342,14 +366,15 @@ class Window:
         state = "disabled" if self.pending or self.searching else "normal"
         self.play.configure(state=state)
         self.check.configure(state=state)
+        self.importer.configure(state=state)
 
     def scan(self):
         if self.active or self.searching:
             return
         self.searching = True
         self.buttons()
-        self.search.configure(text="Recherche…", state="disabled")
-        self.status.set("Recherche des lecteurs UPnP sur votre réseau local…")
+        self.search.configure(text="Scanning…", state="disabled")
+        self.status.set("Looking for players on your network…")
 
         def worker():
             try:
@@ -361,14 +386,14 @@ class Window:
     def found(self, results):
         self.searching = False
         self.buttons()
-        self.search.configure(text="Rechercher les lecteurs", state="disabled" if self.active else "normal")
+        self.search.configure(text="Scan again", state="disabled" if self.active else "normal")
         if self.active:
             return
         if not results:
             if self.ip.get():
                 self.selected()
-            message = "Aucun lecteur détecté." if results == [] else "Réseau inaccessible."
-            self.status.set(message + " Vérifiez le réseau local ou saisissez l’adresse IPv4.")
+            message = "No players found." if results == [] else "Network unavailable."
+            self.status.set(message + " Check the network or enter a local IPv4 address.")
             return
         current = self.ip.get().strip()
         address = self.players.get(current, {}).get("ip", current)
@@ -387,59 +412,71 @@ class Window:
             self.ip.set(next(iter(choices)))
         elif match:
             self.ip.set(match)
-            self.status.set("Lecteur retrouvé · " + match)
+            self.status.set(self.intro)
         else:
-            self.status.set(f"Lecteurs trouvés · {len(choices)}. Choisissez le vôtre dans la liste.")
+            self.status.set(f"Select one of the {len(choices)} players found.")
 
     def report(self, *args):
         self.tray.update(self.active, self.status.get())
         self.meter.note(self.status.get())
 
     def help(self, *args):
-        for widget in (self.autoplay_btn, self.covers_btn, self.advanced, self.combo):
+        for widget in (self.autoplay_btn, self.covers_btn, self.profile_label, self.combo, self.extra):
             widget.grid_remove()
+        self.advanced.configure(text=("▾  " if self.expanded else "▸  ") + "Advanced settings")
+        if self.expanded:
+            self.extra.grid()
         if self.detected is None:
-            if self.pending:
-                self.summary.set("Vérification du lecteur…")
-                self.hint.set("DHRSS vérifie les fonctions disponibles sans lancer de musique.")
-                return
-            self.summary.set("Détection automatique")
-            self.hint.set("Sélectionnez un lecteur ou saisissez son adresse IP locale.")
+            self.hint.set("Checking your player…" if self.pending else "Choose a player or enter its local IP address.")
             return
         family = self.detected.family
         choice = self.choice()
         mode = choice.mode(self.detected)
-        auto = choice.profile == "auto"
         if family != "catalogue":
-            self.advanced.grid()
-            self.advanced.configure(text=("▾  " if self.expanded else "▸  ") + "Réglages avancés")
             if self.expanded:
+                self.summary.set("Player profile")
+                self.profile_label.grid()
                 self.combo.grid()
-            if auto:
+            if choice.profile == "auto":
                 self.autoplay_btn.grid()
                 if family == "pioneer" and choice.autoplay:
                     self.covers_btn.grid()
-        if auto:
-            label = {"catalogue": "Music Server", "upnp": "UPnP standard", "pioneer": "Pioneer N-50AE"}[family]
-            self.summary.set("Profil automatique  ·  " + label)
-        else:
-            self.summary.set("Profil manuel  ·  " + {"catalogue": "Music Server", "upnp": "UPnP standard",
-                                                   "pioneer": "Pioneer avec pochette", "continu": "Pioneer en continu"}[mode])
         name = self.name.get().strip()[:40] or "DHRSS"
         hint = HELP[mode].format(name=name)
-        if auto and family == "upnp" and not choice.autoplay:
-            hint += " Le démarrage depuis Spotify peut changer l’entrée de l’ampli."
+        if choice.profile == "auto" and family == "upnp" and not choice.autoplay:
+            hint += " Auto-start may switch inputs."
         self.hint.set(hint)
 
     def choose(self):
-        path = filedialog.askopenfilename(title="Choisir soloist.exe" if WINDOWS else "Choisir Soloist Linux ARM64 (.tar.gz)",
-                                          filetypes=[("Soloist", "*.exe" if WINDOWS else "*.tar.gz")])
-        if path:
-            self.file.set(path)
+        if self.active or self.pending or self.searching:
+            return
+        title = "Import Soloist for Windows x64" if WINDOWS else "Import Soloist for Linux ARM64"
+        path = filedialog.askopenfilename(parent=self.root, title=title,
+                                          filetypes=[("Soloist", ("*.zip", "*.exe") if WINDOWS else "*.tar.gz")])
+        if not path:
+            return
+        self.lock(True)
+        self.play.configure(state="disabled")
+        self.status.set("Checking Soloist…")
+
+        def worker():
+            try:
+                prepare_client(self.folder, WINDOWS, self.events, source=Path(path))
+                self.events.put(("message", "Soloist installed. Start the bridge when ready."))
+            except ValueError as error:
+                self.events.put(("message", str(error)))
+            except Exception:
+                self.events.put(("message", "Import failed. Choose an official Soloist download."))
+            finally:
+                self.events.put(("done", None))
+
+        threading.Thread(target=worker).start()
 
     def toggle(self):
         if self.active:
-            self.status.set("Arrêt en cours…")
+            if self.play.instate(["disabled"]):
+                return
+            self.status.set("Stopping…")
             self.stop.set()
             self.play.configure(state="disabled")
         else:
@@ -460,11 +497,11 @@ class Window:
             device = self.players.get(selection)
             ip = self.address()
         except ValueError:
-            self.status.set("Indiquez l’adresse IPv4 locale du lecteur, par exemple 192.168.10.40.")
+            self.status.set("Select a player or enter its local IPv4 address.")
             return
         try:
             name = bridge_name(self.name.get())
-            require(self.detected is not None, "Vérifiez le lecteur avant de démarrer.")
+            require(self.detected is not None, "Check your player before starting.")
             settings = self.choice().settings(self.detected)
         except ValueError as error:
             self.status.set(str(error))
@@ -473,19 +510,18 @@ class Window:
             self.meter.reset()
         self.lock(True)
         self.stop.clear()
-        self.play.configure(text="Vérification…" if check else "Arrêter DHRSS",
+        self.play.configure(text="Checking…" if check else "Stop bridge",
                             state="disabled" if check else "normal")
-        self.status.set("Vérification en cours…" if check else "Démarrage en cours…")
-        options = dict(ip=ip, player=selection if device else "", name=name,
-                       client=self.file.get().strip(), **settings)
+        self.status.set("Checking your setup…" if check else "Starting the bridge…")
+        options = dict(ip=ip, player=selection if device else "", name=name, **settings)
         old = self.saved.get(ip, {})
         if self.detected.reason and old.get("mode") in ("pioneer", "continu", "upnp"):
-            # Une panne temporaire ne doit pas écraser le dernier profil utilisé.
+            # Keep the last working profile through temporary network failures.
             options["last_profile"] = {k: old[k] for k in ("identity", "profile", "autoplay", "covers", "mode") if k in old}
         key = "" if check else self.key.get().strip()
         if not check:
             self.key.set("")
-        threading.Thread(target=perform, args=(options, key, check, self.events, self.stop, self.folder, self.meter)).start()
+        threading.Thread(target=perform, args=(options, key, check, self.events, self.stop, self.folder, self.meter, self.legacy)).start()
 
     def poll(self):
         while not self.events.empty():
@@ -517,7 +553,7 @@ class Window:
                         self.tray.update(self.active, self.status.get())
                     except Exception:
                         self.show()
-                        self.status.set("Installez l’application dans un dossier permanent et vérifiez les permissions.")
+                        self.status.set("Install DHRSS in a permanent folder and check permissions.")
                 elif value == 5:
                     webbrowser.open(GUIDE)
                 elif value == 6:
@@ -530,10 +566,14 @@ class Window:
                     self.root.destroy()
                     return
                 self.lock(False)
-                self.play.configure(text="Démarrer DHRSS", state="normal")
+                self.play.configure(text="Start bridge", state="normal")
             elif kind == "state":
+                if value in ("idle", "playing", "paused", "buffering"):
+                    self.first = False
+                    self.intro = ""
+                    self.saved_label()
                 if value == "idle" and self.detected and self.choice().mode(self.detected) == "catalogue":
-                    self.status.set("Ouvrez la piste dans Music Server avant de lancer Spotify.")
+                    self.status.set("Open the live track in Music Server, then start Spotify.")
                 else:
                     self.status.set(STATUS.get(value, value).replace("DHRSS", self.name.get()))
             else:
@@ -550,7 +590,7 @@ class Window:
         if self.active:
             self.closing = True
             self.stop.set()
-            self.status.set("Fermeture de la session…")
+            self.status.set("Closing session…")
         else:
             self.tray.close()
             self.root.destroy()
@@ -569,10 +609,10 @@ if __name__ == "__main__":
             if getattr(sys, "frozen", False):
                 for module in ("desktop_audio", "sounddevice", "_sounddevice"):
                     if importlib.util.find_spec(module):
-                        raise RuntimeError("Module de capture audio inattendu.")
+                        raise RuntimeError("Unexpected audio capture module.")
                 for filename in ("arm64.json", "sink.conf", "guest-init.sh", "guest-dhcp.sh"):
                     if not (mac_engine.TOOLS / filename).is_file():
-                        raise RuntimeError("Composant du moteur absent.")
+                        raise RuntimeError("Missing engine component.")
         with tempfile.TemporaryDirectory() as test:
             window = Window(root, Path(test))
             root.update()
@@ -586,68 +626,80 @@ if __name__ == "__main__":
                 root.update_idletasks()
                 visible = (bool(window.autoplay_btn.winfo_ismapped()), bool(window.covers_btn.winfo_ismapped()))
                 if window.choice().mode(window.detected) != mode or visible != (automatic, artwork):
-                    raise RuntimeError(f"Options incorrectes pour {mode}, obtenu {window.choice()} {visible}")
+                    raise RuntimeError(f"Unexpected options for {mode}, got {window.choice()} {visible}")
 
+            if window.importer.winfo_ismapped() or hasattr(window, "file") or not window.key_entry.cget("show"):
+                raise RuntimeError("Unexpected client path, import button or unmasked key")
+            window.saved_label()
+            root.update()
+            if window.key_entry.winfo_ismapped() or not window.change_key.winfo_ismapped():
+                raise RuntimeError("Existing session should hide the key field")
+            window.change_key.invoke()
+            root.update()
+            if not window.key_entry.winfo_ismapped():
+                raise RuntimeError("Key field missing")
             window.start(True)
             if window.active or "IPv4" not in window.status.get():
-                raise RuntimeError("Échec du contrôle de l’interface")
-            window.found([dict(ip="192.168.10.40", label="Lecteur de test", pioneer=True)])
+                raise RuntimeError("UI check failed")
+            window.found([dict(ip="192.168.10.40", label="Test player", pioneer=True)])
             simulate("pioneer")
             expect("pioneer", True, True)
             if window.combo.winfo_ismapped():
-                raise RuntimeError("Le choix avancé doit être replié")
+                raise RuntimeError("Advanced options must start collapsed")
             window.covers_btn.invoke()
             expect("continu", True, True)
             window.autoplay_btn.invoke()
             root.update()
             expect("catalogue", True, False)
-            window.name.set("Salon")
-            if "Salon" not in window.hint.get():
-                raise RuntimeError("Échec du renommage")
+            window.name.set("Living Room")
+            if "Living Room" not in window.hint.get():
+                raise RuntimeError("Rename failed")
             window.autoplay_btn.invoke()
             window.advanced.invoke()
             root.update()
             if not window.combo.winfo_ismapped():
-                raise RuntimeError("Sélecteur inaccessible")
+                raise RuntimeError("Profile list unavailable")
             window.combo.set(LABELS["pioneer"])
             window.combo.event_generate("<<ComboboxSelected>>")
             root.update()
             expect("pioneer", False, False)
-            window.found([dict(ip="192.168.10.41", label="Salon", pioneer=False),
-                          dict(ip="192.168.10.42", label="Salon", pioneer=False)])
+            window.found([dict(ip="192.168.10.41", label="Living Room", pioneer=False),
+                          dict(ip="192.168.10.42", label="Living Room", pioneer=False)])
             if window.ip.get() != "192.168.10.40" or len(window.players) != 2:
-                raise RuntimeError("Échec du choix entre deux lecteurs")
+                raise RuntimeError("Player selection failed")
             before = window.generation
             window.ip.set(next(iter(window.players)))
             window.detected_player(before, "192.168.10.40", Detection("pioneer"))
             if not window.pending:
-                raise RuntimeError("Résultat périmé accepté")
+                raise RuntimeError("Stale result accepted")
             simulate("upnp")
             expect("catalogue", True, False)
             window.autoplay_btn.invoke()
             expect("upnp", True, False)
             if LABELS["pioneer"] in window.combo["values"]:
-                raise RuntimeError("Profil Pioneer incompatible proposé")
+                raise RuntimeError("Incompatible Pioneer profile offered")
             window.ip.set("192.168.10.50")
             simulate("catalogue")
             expect("catalogue", False, False)
-            if window.advanced.winfo_ismapped():
-                raise RuntimeError("Réglages sans objet")
+            window.advanced.invoke()
+            root.update()
+            if window.combo.winfo_ismapped():
+                raise RuntimeError("Unexpected profile list")
             if not WINDOWS and (window.tray.item.button().title() or not window.tray.item.button().image()):
-                raise RuntimeError("Icône de barre des menus incorrecte")
+                raise RuntimeError("Invalid menu bar icon")
             root.withdraw()
             root.update()
             window.tray.choose(3)
             window.poll()
             root.update()
             if not window.monitor.window.winfo_viewable():
-                raise RuntimeError("Échec du moniteur")
+                raise RuntimeError("Monitor failed")
             window.monitor.hide()
             window.tray.choose(2)
             window.poll()
             root.update()
             if not root.winfo_viewable():
-                raise RuntimeError("Échec du rappel des réglages")
+                raise RuntimeError("Preferences failed to open")
             window.close()
     else:
         Window(root, home())

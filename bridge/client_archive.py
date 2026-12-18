@@ -1,4 +1,4 @@
-"""Installation et renouvellement d’une archive Linux fournie par l’utilisateur."""
+"""Install or update a user-provided Soloist Linux archive."""
 import argparse
 import fcntl
 import hashlib
@@ -16,10 +16,10 @@ def architecture(binary):
     with binary.open("rb") as stream:
         header = stream.read(20)
     if len(header) != 20 or header[:6] != b"\x7fELF\x02\x01":
-        raise ValueError("Il faut une archive Soloist pour Linux 64 bits.")
+        raise ValueError("Choose a 64-bit Soloist Linux archive.")
     machine = int.from_bytes(header[18:20], "little")
     if machine not in ARCH:
-        raise ValueError("Processeur non pris en charge. Choisir x86_64 ou arm64.")
+        raise ValueError("Unsupported processor. Choose x86_64 or arm64.")
     return ARCH[machine]
 
 
@@ -30,20 +30,20 @@ def unpack(archive, dest):
         for index, entry in enumerate(source):
             name = entry.name[2:] if entry.name.startswith("./") else entry.name
             if index >= 32:
-                raise ValueError("Archive Soloist inattendue.")
+                raise ValueError("Unexpected Soloist archive.")
             if name not in FILES:
-                raise ValueError("Contenu d’archive inconnu. Vérifier la distribution Soloist.")
+                raise ValueError("Unknown archive contents. Check your Soloist download.")
             if name in seen or not entry.isfile() or not 0 < entry.size <= 150 * 1024**2:
-                raise ValueError("Entrée de l’archive Soloist invalide.")
+                raise ValueError("Invalid file in the Soloist archive.")
             seen.add(name)
             with source.extractfile(entry) as src, (dest / name).open("xb") as out:
                 while data := src.read(65536):
                     out.write(data)
     if seen != set(FILES):
-        raise ValueError("Archive Soloist incomplète.")
+        raise ValueError("Incomplete Soloist archive.")
     client = dest / "soloist"
     client.chmod(0o700)
-    print("SHA-256 du client local", hashlib.sha256(client.read_bytes()).hexdigest())
+    print("Local Soloist SHA-256", hashlib.sha256(client.read_bytes()).hexdigest())
     return architecture(client)
 
 
@@ -54,13 +54,13 @@ def update(archive):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         staging = Path(tmp)
         if unpack(archive, staging) != architecture(ENGINE / "soloist"):
-            raise ValueError("Le nouveau client ne correspond pas au processeur du relais.")
+            raise ValueError("This Soloist version does not match your bridge processor.")
         probe = command("soloist", "--version")
         probe[-2] = str(staging / "soloist")
         subprocess.run(probe, check=True, timeout=8)
         for name in FILES:
             os.replace(staging / name, ENGINE / name)
-    print("Client remplacé. La clé et la session sont conservées.")
+    print("Soloist updated. Your Spotify Soloist Key and session were preserved.")
 
 
 if __name__ == "__main__":
@@ -69,10 +69,10 @@ if __name__ == "__main__":
     parser.add_argument("archive", type=Path)
     args = parser.parse_args()
     if os.geteuid() == 0:
-        parser.error("Utiliser le compte ordinaire du relais.")
+        parser.error("Use the regular account that runs the bridge.")
     try:
         update(args.archive)
     except BlockingIOError:
-        parser.error("Arrêter le pont avant de remplacer le client.")
+        parser.error("Stop the bridge before updating Soloist.")
     except (ValueError, OSError, tarfile.TarError, subprocess.SubprocessError) as error:
         parser.error(str(error))

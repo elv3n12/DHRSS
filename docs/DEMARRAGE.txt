@@ -1,26 +1,38 @@
 DHRSS   /   DLNA Hi-Res Streaming Server
 
-Le guide complet est sur https://github.com/elv3n12/DHRSS#readme
+Stream Spotify Lossless to your DLNA music player.
 
-1. Extrayez toute l’archive. Gardez le programme et ses composants ensemble.
-2. Sur Mac Apple Silicon, déplacez DHRSS dans Applications. Le moteur isolé
-   fonctionne sans microphone et sans BlackHole. Sur Windows, installez
-   VB-CABLE et choisissez le format stéréo 24 bits à 44 100 Hz pour le câble.
-3. Téléchargez Soloist sur la page officielle de Spotify
-   https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates
-   Sur Mac, gardez l’archive Linux ARM64 .tar.gz intacte pour le moteur isolé.
-   Sur Windows x64, extrayez le programme soloist.exe.
-4. Autorisez le réseau local. Choisissez le lecteur dans la liste ou indiquez son IP.
-   DHRSS choisit le profil. Sur un ampli UPnP standard, cochez le démarrage
-   depuis Spotify uniquement si l’ampli peut changer d’entrée. Sur Pioneer
-   N-50AE, laissez Network libre. Le choix manuel reste dans Réglages avancés.
-   Sélectionnez votre fichier Soloist. Cliquez sur Vérifier, puis entrez votre
-   clé personnelle dans le champ masqué. Le Mac télécharge et vérifie les
-   composants du moteur à la première utilisation.
-5. Baissez le niveau de l’ampli et cliquez sur Démarrer DHRSS.
-   Si le démarrage automatique est désactivé ou absent, ouvrez la piste
-   DHRSS dans Music Server sur le lecteur.
-   Dans Spotify, choisissez DHRSS puis lancez la musique.
+You need Spotify Premium and a player that accepts a live stereo WAV
+stream at 24-bit / 44.1 kHz. Keep the computer awake while listening.
 
-Ne communiquez votre clé à personne. Ni Soloist ni le pilote audio ne sont fournis.
-Cette version expérimentale n’est pas signée par un éditeur certifié.
+1. Unzip the entire download.
+   Mac with Apple silicon  /  Move DHRSS to Applications. No audio driver
+   or microphone access is needed.
+   Windows x64  /  Keep the folder intact. Install the standard VB-CABLE
+   from https://vb-audio.com/Cable/ and set CABLE Input and CABLE Output to
+   stereo, 24-bit, 44,100 Hz. Keep your speakers as the default output.
+
+2. Open DHRSS on Mac or DHRSS.exe on Windows. Allow local network access.
+   Choose your Network player. Click Scan again or type the player's local
+   IPv4 address if it is missing. Set Bridge name in Spotify, e.g. Living Room.
+
+3. Click Get key and paste your own Spotify Soloist Key into the masked
+   field. Keep it private. Click Start bridge. DHRSS downloads Soloist
+   directly from Spotify on first use. Your Mac also prepares an isolated
+   audio engine. Use Change key only if you need to replace a saved key.
+
+4. Start with the amplifier volume low. If automatic playback is off or
+   unavailable, open Music Server on the player, select Living Room and
+   play Living Room - Live 24-bit. Use the bridge name you chose above.
+   On a recognized Pioneer N-50AE, leave Network idle for automatic start.
+
+5. In Spotify, select Living Room from the device list and play a song.
+   On Mac, use Spotify on that Mac for the first connection. Choose Lossless
+   for the bridge in Spotify's quality settings when available.
+
+Click the waveform icon for Preferences, Live Monitor or help.
+For pairing, Soloist updates and troubleshooting, see the full guide.
+https://github.com/elv3n12/DHRSS#readme
+
+This is an independent beta. The Mac app has no Apple notarization and
+the Windows app has no publisher signature. Keep system protections on.

@@ -1,4 +1,4 @@
-name: Applications de bureau
+name: Desktop apps
 on:
   workflow_dispatch:
 permissions:
@@ -18,14 +18,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Préparer les outils
+      - name: Install build dependencies
         run: >-
           python -m pip install --only-binary=:all: -r installer/desktop-requirements.txt
-      - name: Tester les modules communs
+      - name: Test shared modules
         run: python -m unittest discover -s tests -p "test_desktop*.py"
         env:
           PYTHONPATH: bridge
-      - name: Construire et vérifier la fenêtre
+      - name: Build and verify the desktop app
         run: python installer/build_desktop.py
       - uses: actions/upload-artifact@v4
         with:

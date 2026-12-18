@@ -37,7 +37,7 @@ def header(seconds):
                        1, 2, RATE, BPS, FRAME, 24, b"data", size)
 
 
-def metadata(url, seconds, title="Direct 24 bits", artist="", album="", art="", mime="audio/wav"):
+def metadata(url, seconds, title="Live 24-bit", artist="", album="", art="", mime="audio/wav"):
     length = "" if seconds is None else (
         f'size="{44 + seconds * BPS}" '
         f'duration="{seconds // 3600}:{seconds // 60 % 60:02}:{seconds % 60:02}.000" ')
@@ -57,13 +57,13 @@ def interval(value, total):
     if not value:
         return 0, total
     match = re.fullmatch(r"bytes=([0-9]{1,12})-([0-9]{0,12})", value)
-    require(match, "Plage invalide.")
+    require(match, "Invalid byte range.")
     first = int(match[1])
     if total is None:
-        require(first == 0, "Flux continu, sans déplacement.")
+        require(first == 0, "Cannot seek in a continuous stream.")
         return 0, None
     end = min(total, int(match[2]) + 1) if match[2] else total
-    require(first < end, "Plage hors flux.")
+    require(first < end, "Byte range outside the stream.")
     return first, end
 
 
@@ -118,7 +118,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         try:
             first, end = interval(requested, srv.total)
             if srv.output and first:
-                raise ValueError("Lecture directe sans déplacement.")
+                raise ValueError("Cannot seek during live playback.")
         except ValueError:
             self.send_response(416)
             if srv.total is not None:
@@ -156,7 +156,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     continue
                 count = STEP if end is None else min(STEP, end - first)
                 data = srv.output(count) if srv.output else bytes(count)
-                require(len(data) == count, "Données audio insuffisantes.")
+                require(len(data) == count, "Insufficient audio data.")
                 self.wfile.write(data)
                 srv.sent += count
                 meter = getattr(srv.output, "meter", None)
@@ -192,14 +192,14 @@ def serve(device, seconds, output=None):
 def restore(device, original, levels, url):
     from pioneer import remote
     if remote(device.ip, "PWRQSTN") != "01":
-        return {"source_retablie": False, "interruption": "Appareil en veille"}
+        return {"source_retablie": False, "interruption": "Player in standby"}
     media = device.call("GetMediaInfo")
     urls = {url}
     if media.get("CurrentURI") not in urls | {""} or media.get("NextURI", "") not in urls | {""}:
-        return {"source_retablie": False, "interruption": "Nouvelle file de lecture"}
+        return {"source_retablie": False, "interruption": "New playback queue"}
     owned = media["CurrentURI"] in urls
     if not owned and device.state() not in ("STOPPED", "NO_MEDIA_PRESENT"):
-        return {"source_retablie": False, "interruption": "Lecture différente"}
+        return {"source_retablie": False, "interruption": "Playback changed"}
     if owned and device.state() not in ("STOPPED", "NO_MEDIA_PRESENT"):
         device.call("Stop")
         time.sleep(0.5)
@@ -217,11 +217,11 @@ def restore(device, original, levels, url):
 
 def synchronize(device, srv, state, paused):
     if paused and state == "PLAYING" and not srv.paused.is_set():
-        require(device.call("GetMediaInfo").get("CurrentURI") == srv.url, "Autre lecture en cours.")
+        require(device.call("GetMediaInfo").get("CurrentURI") == srv.url, "Another stream is playing.")
         device.call("Pause")
         srv.paused.set()
     elif not paused and state == "PAUSED_PLAYBACK" and srv.paused.is_set():
-        require(device.call("GetMediaInfo").get("CurrentURI") == srv.url, "Autre lecture en cours.")
+        require(device.call("GetMediaInfo").get("CurrentURI") == srv.url, "Another stream is playing.")
         srv.paused.clear()
         device.call("Play", Speed="1")
 

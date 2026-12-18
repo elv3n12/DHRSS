@@ -38,7 +38,7 @@ def reader(ip):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
         route.connect((target, 1900))
         local = private_ip(route.getsockname()[0])
-    require(local != target, "Adresses du relais et du lecteur identiques.")
+    require(local != target, "The bridge and player must have different IP addresses.")
     return SimpleNamespace(ip=target, local=local)
 
 
@@ -87,11 +87,11 @@ def browse(params, wav, seconds, track=None, label="DHRSS"):
     direct = params["BrowseFlag"] == "BrowseDirectChildren"
     obj = params["ObjectID"]
     require((direct and obj == "0") or (params["BrowseFlag"] == "BrowseMetadata" and obj in ("0", "1")),
-            "Objet inconnu")
+            "Unknown object")
     start = int(params.get("StartingIndex", "0"))
-    require(start >= 0 and int(params.get("RequestedCount", "0")) >= 0, "Pagination invalide")
+    require(start >= 0 and int(params.get("RequestedCount", "0")) >= 0, "Invalid page range")
     doc = (track.didl(wav, seconds) if track and track.info[0] != "DHRSS"
-           else metadata(wav, seconds, label + " - Direct 24 bits"))
+           else metadata(wav, seconds, label + " - Live 24-bit"))
     count = 1
     if direct and start:
         count = 0
@@ -103,12 +103,12 @@ def browse(params, wav, seconds, track=None, label="DHRSS"):
 
 
 def reply(service, body, wav, seconds, track=None, label="DHRSS"):
-    require(b"<!" not in body and b"\x00" not in body, "XML refusé")
+    require(b"<!" not in body and b"\x00" not in body, "XML rejected")
     data = ET.fromstring(body).find("{*}Body")
-    require(data is not None and len(data) == 1, "Action attendue")
+    require(data is not None and len(data) == 1, "Action required")
     action = data[0]
     name = action.tag.split("}")[-1]
-    require(name in ACTIONS[service] and action.tag == f"{{{TYPES[service]}}}{name}", "Action inconnue")
+    require(name in ACTIONS[service] and action.tag == f"{{{TYPES[service]}}}{name}", "Unknown action")
     params = {e.tag.split("}")[-1]: e.text or "" for e in action}
     if name == "Browse":
         result = browse(params, wav, seconds, track, label)
@@ -159,7 +159,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             n = int(self.headers["Content-Length"] or 0)
-            require(self.path[1:] in TYPES and 0 < n <= 16384, "Requête invalide")
+            require(self.path[1:] in TYPES and 0 < n <= 16384, "Invalid request")
             data = self.rfile.read(n)
             result = reply(self.path[1:], data, self.server.wav, self.server.seconds, self.server.track, self.server.label)
             if "BrowseResponse" in result:

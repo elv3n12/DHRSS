@@ -101,7 +101,7 @@ class Profiles(unittest.TestCase):
     def test_replaced_device_not_controlled(self, factory):
         unit = factory.return_value = renderer("Autre")
         audio = Mock()
-        with self.assertRaisesRegex(ValueError, "changé"):
+        with self.assertRaisesRegex(ValueError, "changed"):
             relay.session(audio, IP, relay.Live(), Mock(sent=0), "ecoute", "upnp", 0,
                           False, Mock(), "other")
         unit.call.assert_not_called()

@@ -21,7 +21,7 @@ def login(enable):
         target.unlink(missing_ok=True)
         return
     if not getattr(sys, "frozen", False):
-        raise ValueError("Installez la version de bureau pour utiliser cette option.")
+        raise ValueError("Install the desktop app to use this option.")
     exe = Path(sys.executable).resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
     if WINDOWS:
@@ -33,7 +33,7 @@ def login(enable):
         shortcut.Save()
     else:
         if "/AppTranslocation/" in str(exe):
-            raise ValueError("Déplacez DHRSS dans Applications avant de l’activer.")
+            raise ValueError("Move DHRSS to Applications before enabling this option.")
         data = dict(Label=LABEL, ProgramArguments=[str(exe), "--background"],
                     RunAtLoad=True, LimitLoadToSessionType="Aqua")
         with target.open("xb") as file:

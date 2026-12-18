@@ -226,7 +226,7 @@ class Transport(unittest.TestCase):
         p.source = lambda: "2B"
         p.sources = {"2B": "Network"}
         p.call = Mock()
-        with self.assertRaisesRegex(ValueError, "déjà occupé"):
+        with self.assertRaisesRegex(ValueError, "already busy"):
             p.preflight()
         p.call.assert_not_called()
 
