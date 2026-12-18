@@ -52,3 +52,8 @@
 
 - Stage a replacement Mac engine and validate its PCM output before switching files or accepting a manual import. Include engine configuration and component hashes in the cache version. An interrupted replacement triggers a rebuild.
 - Test the Windows client download, executable signature and required options on the Windows runner using a disposable folder outside the distribution. No account or audio hardware is used.
+
+## 2026-12-18 · Synology and Linux downloads
+
+- Provide a separate, reproducible ZIP for terminal installation. Use an explicit allowlist of text files and include an English quick start and the DSM boot instructions.
+- Keep the official client, personal settings and runtime downloads outside the kit. Do not describe this archive as a DSM Package Center application.

@@ -1,0 +1,54 @@
+DHRSS   /   Synology DSM and Linux setup kit
+
+Stream Spotify Lossless to your DLNA music player.
+
+This ZIP contains the installer, source files and guides for a terminal
+setup. Extract the entire folder on a Mac or Linux computer. Keep it
+together. You can use it directly without Git or a separate source download.
+
+Before you start
+----------------
+You need Spotify Premium, a compatible player and a 64-bit Linux computer
+or NAS with Python 3.8 or later. The player must accept live stereo WAV
+at 24-bit / 44.1 kHz. Keep both devices on a trusted home network.
+
+For Synology, prepare the installation on a Mac or Linux computer, then
+transfer it to your NAS over local SSH. Use a regular account with its own
+private home folder. For Linux or Raspberry Pi, you can prepare it directly
+on the target computer. The preparation step needs Python 3.9 or later,
+curl and either macOS tar or Linux dpkg-deb.
+
+Set up the bridge
+-----------------
+1. On the NAS or Linux computer that will run DHRSS, use uname -m to check
+   the processor. Download the matching Linux Soloist archive from Spotify.
+   Choose x86_64 Linux for x86_64 or ARMv8/AArch64 Linux for aarch64.
+   Keep the .tar.gz intact. Spotify provides the client separately.
+   https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates
+
+2. Open a terminal in the extracted folder containing install.py.
+   Run python3 install.py --help to check the installer. Read docs/LINUX.md
+   for the exact command and transfer steps. Use the music player's local
+   IPv4 address. Try catalogue mode first. Setup downloads and verifies
+   the Linux dependencies and creates a separate private DHRSS folder.
+
+3. Transfer that folder to your NAS before pairing. On the target computer,
+   open the installed DHRSS folder and run python3 audio_engine.py.
+   Look for PCM24 verified 11025 frames. This test stays inside the bridge.
+
+4. Obtain your Spotify Soloist Key at the address below.
+   https://developer.spotify.com/dashboard/soloist
+   Run python3 service.py pair and paste your key only into the masked
+   prompt. Keep your key, session, logs and installed folder private.
+   Run python3 service.py start and then python3 service.py status.
+
+5. Keep the amplifier low. On your player, open Music Server, select the
+   bridge and play its Live 24-bit track. In Spotify, choose the same
+   bridge name, play a song and select Lossless if available.
+
+Run python3 service.py logs to follow playback and Ctrl+C to leave the log.
+Run python3 service.py stop to stop a manually started bridge.
+
+See docs/LINUX.md for DSM startup, systemd, updates and removal.
+See docs/COMPATIBILITE.md for tested players and limits.
+https://github.com/elv3n12/DHRSS/blob/main/docs/LINUX.md

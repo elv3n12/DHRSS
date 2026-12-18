@@ -8,7 +8,9 @@ DHRSS adds a new destination to Spotify Connect. Pick a song on your phone. Spot
 
 ## Downloads
 
-**[Download for Mac](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.4/DHRSS-macOS-Apple-Silicon.zip)** · **[Download for Windows](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.4/DHRSS-Windows-x64.zip)** · **[Install on Linux, Raspberry Pi or NAS](docs/LINUX.md)**
+**[Download for Mac](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.4/DHRSS-macOS-Apple-Silicon.zip)** · **[Download for Windows](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.4/DHRSS-Windows-x64.zip)** · **[Download for Synology & Linux](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.4/DHRSS-Synology-Linux.zip)**
+
+[Synology, Linux and Raspberry Pi setup guide](docs/LINUX.md) · Command-line kit for x64 and ARM64. DSM Package Center cannot install this ZIP.
 
 [Project website](https://elv3n12.github.io/DHRSS/) · [Beta 4 release notes and checksums](https://github.com/elv3n12/DHRSS/releases/tag/v0.1.0-beta.4) · [Build from source](docs/DEVELOPPEMENT.md)
 

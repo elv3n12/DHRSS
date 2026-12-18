@@ -18,14 +18,10 @@ The target needs 64-bit Linux, Python 3.8 or newer, internet access and a regula
 
 ## Prepare the installation
 
-1. Download the [DHRSS beta 4 source ZIP](https://github.com/elv3n12/DHRSS/archive/refs/tags/v0.1.0-beta.4.zip). Extract it and open a terminal in the folder containing `install.py`.
+1. Download the [Synology and Linux kit](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.4/DHRSS-Synology-Linux.zip). Extract it and open a terminal in the folder containing `install.py`.
 2. Find the **music player's** local IPv4 address in its network settings. You can also run `python3 bridge/upnp.py` to search your network. Players that can only browse a server may be absent from the list.
 3. Download the Soloist Linux archive for the target computer using the table above. Keep the `.tar.gz` intact, even when preparing the folder on a Mac.
-4. The preparation computer needs Python 3.9 or newer and curl. Linux needs `dpkg-deb` from the `dpkg` package. macOS uses the built-in tar utility. On Debian or Raspberry Pi OS, install the tools if necessary.
-
-```sh
-sudo apt install python3 curl dpkg ca-certificates
-```
+4. The preparation computer needs Python 3.9 or newer and curl. Linux needs `dpkg-deb` from the `dpkg` package. macOS uses the built-in tar utility. On Debian and Raspberry Pi OS, check that Python 3, curl, dpkg and ca-certificates are available.
 
 Run the remaining commands under your regular account. Replace `192.168.10.40` with the **player's address**. Adjust the archive path and bridge name as needed.
 
@@ -135,7 +131,7 @@ systemctl --user enable --now dhrss.service
 systemctl --user status dhrss.service
 ```
 
-The service starts at login. For a headless computer, an administrator can enable the user manager at boot with `loginctl enable-linger "$USER"`. This affects the account's other user services too. Stop with `systemctl --user stop dhrss.service` and restart with `systemctl --user start dhrss.service`.
+The service starts at login. For a headless computer, an administrator can enable the user manager at boot through the systemd user lingering setting. This affects the account's other user services too. Stop with `systemctl --user stop dhrss.service` and restart with `systemctl --user start dhrss.service`.
 
 ## Update or uninstall
 
