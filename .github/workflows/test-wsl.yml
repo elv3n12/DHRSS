@@ -1,0 +1,35 @@
+name: Test Windows PCM without VB-CABLE
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pcm:
+    runs-on: windows-2025
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify the Windows buffer and negative controls
+        run: python experiments/wsl_pcm.py --buffer-only
+      - name: Prepare an isolated WSL 2 guest on the disposable runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $image = 'ubuntu-base-24.04.5-base-amd64.tar.gz'
+          $archive = Join-Path $env:RUNNER_TEMP $image
+          $install = Join-Path $env:RUNNER_TEMP 'test-distro'
+          wsl.exe --version
+          curl.exe -qfsSL --retry 2 --max-time 70 "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/$image" -o $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne 'e77b6f10c2590cef872b33ee9f635a0e3fd1f57fb074c0e52b5c7f56147a0c86') {
+            throw 'Unexpected Ubuntu Base SHA-256'
+          }
+          wsl.exe --import DHRSS-Probe $install $archive --version 2
+          wsl.exe --distribution DHRSS-Probe --user root --cd / --exec /bin/sh -ec 'export DEBIAN_FRONTEND=noninteractive && apt-get -qq update && apt-get -qq install --no-install-recommends python3 curl ca-certificates && useradd --create-home listener'
+      - name: Check PipeWire through WSL 2 into DHRSS on Windows
+        run: python experiments/wsl_pcm.py --distribution DHRSS-Probe --user listener

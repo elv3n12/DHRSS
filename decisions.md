@@ -95,3 +95,9 @@
 
 - Point the Mac and Windows links to the published beta 5 archives. Keep the Windows audio driver requirement visible before download. Include it in the site's structured data.
 - Use the app name in the repository description, download page and player feedback form.
+
+## 2026-12-18 · Test the Windows audio path with a private WSL 2 sink
+
+- Keep the experiment outside the downloadable apps. Use a disposable Windows runner, an Ubuntu Base image verified by SHA-256 and the same pinned Debian audio packages as the Linux kit.
+- Send only the synthetic stereo reference over the binary stdout pipe. Check every sample, channel order, frame alignment and the Windows DHRSS buffer. Reject a one-bit error, incomplete data or extra audio.
+- Do not load Spotify, use credentials, open a microphone or modify the listener's sound settings. A successful signal test would still leave pairing and real playback unverified.
