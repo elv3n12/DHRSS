@@ -57,3 +57,8 @@
 
 - Provide a separate, reproducible ZIP for terminal installation. Use an explicit allowlist of text files and include an English quick start and the DSM boot instructions.
 - Keep the official client, personal settings and runtime downloads outside the kit. Do not describe this archive as a DSM Package Center application.
+
+## 2026-12-18 · Restore playback after a slow discovery
+
+- At the first launch after the Mac update the saved Pioneer temporarily fell back to Music Server. A later probe confirmed automatic playback was available.
+- Retry only a previously enabled automatic profile twice, waiting one and three seconds. Stop if the player identity changes. When the expected capabilities remain unavailable at background startup, show Preferences and keep the last working setup.

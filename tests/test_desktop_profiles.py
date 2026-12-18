@@ -22,6 +22,23 @@ def renderer(brand="Pioneer", model="N-50AE", mime="audio/wav"):
 
 
 class Profiles(unittest.TestCase):
+    @patch("profiles.time.sleep")
+    @patch("profiles.probe")
+    def test_retry_saved_player_only(self, probe, sleep):
+        ready = Detection("pioneer", "known")
+        probe.side_effect = [Detection(), ready, Detection(), Detection("upnp", "other")]
+        previous = {"mode": "pioneer", "identity": "known"}
+        self.assertEqual(profiles.detect_for_start(IP, previous), ready)
+        self.assertEqual(profiles.detect_for_start(IP, {}), Detection())
+        self.assertEqual(profiles.detect_for_start(IP, previous).identity, "other")
+        sleep.assert_called_once_with(1)
+
+    @patch("profiles.time.sleep")
+    @patch("profiles.probe", return_value=Detection())
+    def test_start_retries_end_in_safe_mode(self, probe, sleep):
+        self.assertEqual(profiles.detect_for_start(IP, {"mode": "upnp"}).family, "catalogue")
+        self.assertEqual(probe.call_count, 3)
+
     @patch("profiles.Renderer")
     @patch("pioneer.remote", return_value=INFO)
     def test_pioneer_in_use_is_identified_without_playback(self, remote, factory):

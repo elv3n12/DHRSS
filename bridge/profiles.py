@@ -1,6 +1,7 @@
 """Résolution du profil de bureau, indépendante de Tk et du moteur audio."""
 from dataclasses import dataclass
 import http.client
+import time
 from xml.etree import ElementTree as ET
 
 from pioneer import identify
@@ -58,6 +59,20 @@ def probe(ip):
         except PROBE_ERRORS:
             pass
     return Detection("upnp", unit.identity)
+
+
+def detect_for_start(ip, previous):
+    """Retry a saved automatic player while the local network becomes available."""
+    old = previous.get("mode")
+    for wait in (0, 1, 3):
+        if wait:
+            time.sleep(wait)
+        result = probe(ip)
+        if previous.get("identity") and result.identity and previous["identity"] != result.identity:
+            return result
+        if old not in ("pioneer", "continu", "upnp") or old in result.allowed:
+            break
+    return result
 
 
 @dataclass(frozen=True)

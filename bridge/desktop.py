@@ -12,7 +12,7 @@ from tkinter import filedialog, ttk
 import webbrowser
 
 from tray import Tray, login, WINDOWS
-from profiles import Choice, Detection, LABELS, probe, restore
+from profiles import Choice, Detection, LABELS, detect_for_start, restore
 from monitor import Meter, Monitor
 from client_setup import prepare_client
 
@@ -368,10 +368,11 @@ class Window:
 
     def inspect(self, generation, ip):
         self.debounce = None
+        previous = self.saved.get(ip, {})
 
         def worker():
             try:
-                result = probe(ip)
+                result = detect_for_start(ip, previous)
             except Exception:
                 result = Detection(reason="Could not identify your player")
             self.events.put(("detected", (generation, ip, result)))
@@ -396,7 +397,11 @@ class Window:
             self.show()
         elif self.background:
             self.background = False
-            self.start(False)
+            if previous.get("mode") in ("pioneer", "continu", "upnp") and previous["mode"] not in result.allowed:
+                self.status.set("Could not confirm auto-start. Check local network access and scan again.")
+                self.show()
+            else:
+                self.start(False)
         elif result.reason:
             self.status.set(result.reason + ". Try Music Server or scan again.")
         else:
@@ -561,7 +566,7 @@ class Window:
         self.status.set("Checking your setup…" if check else "Starting the bridge…")
         options = dict(ip=ip, player=selection if device else "", name=name, **settings)
         old = self.saved.get(ip, {})
-        if self.detected.reason and old.get("mode") in ("pioneer", "continu", "upnp"):
+        if old.get("mode") in ("pioneer", "continu", "upnp") and old["mode"] not in self.detected.allowed:
             # Keep the last working profile through temporary network failures.
             options["last_profile"] = {k: old[k] for k in ("identity", "profile", "autoplay", "covers", "mode") if k in old}
         key = "" if check else self.key.get().strip()
