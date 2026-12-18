@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Downloads · DHRSS</title>
+<link rel="icon" href="../site/icon.png">
+<style>
+:root {color-scheme:light dark; --page:#f4f7fb; --surface:white; --ink:#121e31; --muted:#516177; --line:#dce4ef; --blue:#0564d8}
+@media (prefers-color-scheme:dark) {
+ :root {--page:#10141b; --surface:#1b222d; --ink:#f2f7ff; --muted:#afbdd2; --line:#343f50; --blue:#79b9ff}
+}
+* {box-sizing:border-box}
+body {font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink); background:var(--page); margin:0; font-variant-numeric:tabular-nums}
+main {max-width:920px; padding:clamp(22px,6vw,74px) 18px; margin:auto}
+header,nav,.title {display:flex; align-items:center; gap:10px}
+header {font-weight:700; font-size:18px}
+header a {margin-left:auto; font-size:14px; font-weight:500}
+.title {justify-content:space-between; margin:34px 0 0; flex-wrap:wrap}
+h1 {font-size:clamp(28px,5vw,39px); letter-spacing:-.04em; line-height:1.2; margin:0}
+button {border:1px solid var(--line); background:var(--surface); padding:9px 15px; border-radius:11px; font:inherit; font-weight:600; color:var(--ink); cursor:pointer}
+#refresh {background:#0564d8; color:white; border-color:#0564d8}
+button:disabled {opacity:.55; cursor:default}
+button:hover:enabled {filter:brightness(.93)}
+p,dl,thead {color:var(--muted)}
+p {font-size:14px; margin:9px 0}
+a {color:var(--blue); text-decoration:none}
+a:hover {text-decoration:underline}
+section {background:var(--surface); border:1px solid var(--line); border-radius:20px; overflow:hidden; margin:24px 0 18px}
+dl {display:flex; margin:0; padding:26px 0; background:linear-gradient(110deg,#1681ff0b,transparent)}
+dl div {flex:1; padding-left:3%; border-left:1px solid var(--line)}
+dl div:first-child {border:none}
+dd {font-size:34px; font-weight:650; color:var(--ink); margin:0}
+dl div:first-child dd {color:var(--blue)}
+table {width:100%; border-collapse:collapse; text-align:right}
+td,th {border-top:1px solid var(--line); padding:13px 3%; font-weight:500}
+th:first-child {text-align:left}
+tbody td:last-child {font-weight:700}
+thead {font-size:13px}
+small {display:block; color:var(--muted); font-weight:400}
+@media (max-width:640px) {
+ dl {flex-wrap:wrap; row-gap:18px; padding:16px 0}
+ dl div {flex-basis:50%; padding-left:6%}
+ dl div:nth-child(3) {border:none}
+ dd {font-size:28px}
+ th,td {padding:10px 1.5%}
+ table {font-size:13px}
+ thead {font-size:11px}
+ th:first-child {padding-left:4%}
+ td:last-child,th:last-child {padding-right:4%}
+}
+</style>
+</head>
+<body>
+<main>
+<header><img src="../site/icon.png" width="36" height="36" alt="">DHRSS
+<a href="https://github.com/elv3n12/DHRSS/releases">GitHub Releases ↗</a></header>
+<div class="title"><h1>App downloads</h1>
+<nav><button id="export" disabled>Export CSV</button><button id="refresh">Refresh</button></nav></div>
+<p id="status" role="status">Loading GitHub counters…</p>
+<noscript>Enable JavaScript to retrieve the latest counts.</noscript>
+<section hidden>
+<dl></dl>
+<table aria-label="Downloads by release">
+<thead><tr><th scope="col">Release</th><th scope="col">Mac</th><th scope="col">Windows</th><th scope="col">NAS / Linux</th><th scope="col">Total</th></tr></thead>
+<tbody></tbody>
+</table>
+</section>
+<p>GitHub counts downloads of published app ZIPs. Repeat downloads and verification runs can count too. These totals cannot tell you how many people installed DHRSS.</p>
+<p>A dash means no package was published. Zero means GitHub reports no downloads yet. Counters can lag.</p>
+</main>
+<script>
+"use strict";
+const repo = "elv3n12/DHRSS";
+const files = ["DHRSS-macOS-Apple-Silicon.zip","DHRSS-Windows-x64.zip","DHRSS-Synology-Linux.zip"];
+const platforms = ["Mac", "Windows", "Synology / Linux"];
+const select = selector => document.querySelector(selector);
+const statusLine = select("#status"), refresh = select("#refresh"), save = select("#export");
+const format = new Intl.NumberFormat("en");
+const sum = counts => counts.reduce((total, n) => total + (n ?? 0), 0);
+const cache = "dhrss-downloads-v1";
+let snapshot;
+
+async function getReleases() {
+  const releases = [];
+  for (let page = 1; ; page++) {
+    const response = await fetch("https://api.github.com/repos/" + repo + "/releases?per_page=100&page=" + page, {
+      credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error("Cannot fetch release data");
+    const batch = await response.json();
+    if (!Array.isArray(batch)) throw new Error("Invalid release data");
+    for (const release of batch) {
+      if (release.draft || !release.published_at) continue;
+      const assets = release.assets.filter(a => a.state === "uploaded" && /\.zip$/i.test(a.name));
+      const counts = files.map(file => assets.find(a => a.name === file)?.download_count ?? null);
+      const unknown = assets.filter(a => !files.includes(a.name)).length;
+      if (unknown || counts.some(n => n !== null)) {
+        releases.push({tag:release.tag_name, date:release.published_at, counts, unknown});
+      }
+    }
+    if (batch.length < 100) break;
+  }
+  releases.sort((a,b) => b.date.localeCompare(a.date));
+  return {time:new Date().toISOString(), releases};
+}
+
+function add(parent, tag, text) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  parent.append(el);
+  return el;
+}
+
+function render(data, stale) {
+  const {time, releases} = data;
+  const totals = files.map((_,i) => sum(releases.map(r => r.counts[i])));
+  const unknown = sum(releases.map(r => r.unknown));
+  const stats = select("dl"), table = select("tbody");
+  stats.replaceChildren();
+  table.replaceChildren();
+  ["All releases", ...platforms].forEach((label,i) => {
+    const item = add(stats, "div");
+    add(item, "dt", label);
+    add(item, "dd", format.format(i ? totals[i-1] : sum(totals)));
+  });
+  for (const release of releases) {
+    const row = add(table, "tr");
+    const title = add(row, "th");
+    title.scope = "row";
+    const link = add(title, "a", release.tag);
+    link.href = "https://github.com/" + repo + "/releases/tag/" + encodeURIComponent(release.tag);
+    add(title, "small", release.date.slice(0,10));
+    for (const count of [...release.counts, sum(release.counts)]) {
+      add(row, "td", count === null ? "—" : format.format(count));
+    }
+  }
+  statusLine.textContent = (stale ? "Refresh unavailable · Saved counts from " : "GitHub Releases · Checked ")
+    + new Date(time).toLocaleString("en-GB", {dateStyle:"medium",timeStyle:"long"})
+    + (unknown ? " · " + unknown + " unrecognized ZIP(s) excluded. Check GitHub." : "");
+  snapshot = data;
+  select("section").hidden = false;
+  save.disabled = false;
+}
+
+async function update() {
+  refresh.disabled = true;
+  statusLine.textContent = "Checking GitHub Releases…";
+  try {
+    const data = await getReleases();
+    render(data, false);
+    try { localStorage.setItem(cache, JSON.stringify(data)); } catch {}
+  } catch {
+    if (snapshot) render(snapshot, true);
+    else statusLine.textContent = "Could not reach GitHub. Check your connection or retry after the API limit resets.";
+  } finally { refresh.disabled = false; }
+}
+
+save.onclick = () => {
+  const lines = [["checked_utc","release","published_utc","mac","windows","synology_linux","total"]];
+  for (const r of snapshot.releases) {
+    const tag = /^[=+@\-\s]/.test(r.tag) ? "'" + r.tag : r.tag;
+    lines.push([snapshot.time, tag, r.date, ...r.counts, sum(r.counts)]);
+  }
+  const csv = lines.map(row => row.map(n => '"' + String(n ?? "").replaceAll('"','""') + '"').join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "DHRSS-downloads-" + snapshot.time.slice(0,10) + ".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+refresh.onclick = update;
+try { const data = JSON.parse(localStorage.getItem(cache)); if (data) render(data,true); } catch {}
+update();
+</script>
+</body>
+</html>

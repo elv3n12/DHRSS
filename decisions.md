@@ -128,3 +128,8 @@
 
 - Explain the missing Lossless option and live WAV requirement next to the Mac and Windows downloads. Keep the tested Pioneer model, compatibility guide, Synology setup and player report form easy to find. Separate the tested hardware from the call for new testers.
 - Provide a social preview image, release metadata and keyboard-visible links. Keep assets local, retain platform-specific buttons and avoid tracking. Use the project page and release notes for public announcements.
+
+## 2026-12-18 · Download reporting for maintainers
+
+- Open `admin/downloads.html` in a browser to read GitHub's public release ZIP counters across versions. Use Refresh to check again or Export CSV to save a dated copy. Keep the tool outside the website and installers. No app telemetry is required.
+- Display a dash for an unpublished package and zero for a published ZIP with no recorded downloads. Report the single Synology and Linux package together. Verification runs and repeat downloads may count. Unique users and installations cannot be inferred.
