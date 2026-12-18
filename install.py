@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Set up a Linux bridge in a new private folder without a system-wide installation."""
+"""Set up DHRSS on Linux in a new private folder without a system-wide installation."""
 import argparse
 import concurrent.futures
 import hashlib
@@ -109,7 +109,7 @@ def install(archive, player, dest, cache, mode="catalogue", name="DHRSS"):
     dest = dest.resolve()
     cache = cache.resolve()
     if any(p.is_relative_to(ROOT) for p in (dest, cache)):
-        raise ValueError("Keep the bridge and its cache outside the repository.")
+        raise ValueError("Keep DHRSS and its cache outside the repository.")
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         staged = Path(tmp) / "bridge"
         staged.mkdir(mode=0o700)
@@ -125,7 +125,7 @@ def install(archive, player, dest, cache, mode="catalogue", name="DHRSS"):
         (staged / "lecteur").write_text(ip + "\n")
         shutil.copyfile(ROOT / "LICENSE", staged / "LICENSE")
         staged.rename(dest)
-    print("Bridge ready in", dest)
+    print("DHRSS ready in", dest)
     print("On your Linux host, open this folder and run python3 audio_engine.py")
 
 
@@ -133,7 +133,7 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--soloist", required=True, type=Path, help="Official Linux .tar.gz archive")
     parser.add_argument("--player", required=True, help="Private IPv4 address of the player")
-    parser.add_argument("--name", default="DHRSS", help="Bridge name in Spotify and Music Server")
+    parser.add_argument("--name", default="DHRSS", help="Device name in Spotify and Music Server")
     parser.add_argument("--mode", choices=("catalogue", "upnp", "pioneer", "continuous"),
                         type=lambda value: "continuous" if value == "continu" else value, default="catalogue")
     parser.add_argument("--dest", type=Path, default=Path.home() / "DHRSS")

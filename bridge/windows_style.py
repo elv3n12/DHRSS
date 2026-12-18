@@ -98,16 +98,10 @@ def apply(window):
 
     surface("Dhrss.secondary", (WHITE, LINE), ("disabled", (DIM, DIM)),
             ("pressed", ("#d5e7ff", BLUE)), ("focus", (WHITE, BLUE)), ("active", ("#eef5ff", BLUE)))
-    surface("Dhrss.primary", (BLUE, BLUE), ("disabled", ("#637793", "#637793")),
-            ("pressed", ("#003e94", "#003e94")), ("active", ("#004fae", "#004fae")))
-    for name, tile in (("TButton", "Dhrss.secondary"), ("Play.TButton", "Dhrss.primary")):
-        content = style.layout("TButton")[0][1]["children"]
-        style.layout(name, [(tile, {"sticky": "nswe", "children": content})])
+    content = style.layout("TButton")[0][1]["children"]
+    style.layout("TButton", [("Dhrss.secondary", {"sticky": "nswe", "children": content})])
     style.configure("TButton", foreground=BLUE, padding=(px(11), px(7)), font=strong)
     style.map("TButton", foreground=[("disabled", MUTED)])
-    style.configure("Play.TButton", foreground=WHITE, font=("Segoe UI Semibold", 11),
-                    padding=(px(12), px(9)), focuscolor=WHITE)
-    style.map("Play.TButton", foreground=[("disabled", WHITE)])
     style.layout("More.TButton", style.layout("TButton")[0][1]["children"])
     style.configure("More.TButton", font=strong, foreground=BLUE, padding=(0, px(4)))
     style.map("More.TButton", foreground=[("disabled", MUTED), ("active", "#003e94")],
@@ -129,6 +123,8 @@ def apply(window):
     style.layout("TCheckbutton", layout)
     style.configure("TCheckbutton", font=body, padding=(0, px(4)), focuscolor=BLUE)
     style.map("TCheckbutton", background=[("active", bg)], foreground=[("disabled", MUTED)])
+    style.configure("Service.TCheckbutton", font=strong)
+    window.play.configure(style="Service.TCheckbutton")
     for button in (window.autoplay_btn, window.covers_btn):
         button.configure(cursor="hand2")
 

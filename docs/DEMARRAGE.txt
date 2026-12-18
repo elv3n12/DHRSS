@@ -15,23 +15,25 @@ stream at 24-bit / 44.1 kHz. Keep the computer awake while listening.
 2. Open DHRSS on Mac or DHRSS.exe on Windows. Allow local network access.
    Choose your Network player. If it is missing, use the refresh arrow or
    Enter IP address on Mac. On Windows, scan again or type its address.
-   Set Bridge name in Spotify, e.g. Living Room.
+   Set Device name in Spotify, e.g. Living Room.
 
 3. Click Get key and paste your own Spotify Soloist Key into the masked
-   field. Keep it private. Click Start bridge. DHRSS downloads Soloist
-   directly from Spotify on first use. Your Mac also prepares an isolated
-   audio engine. Use Change key only if you need to replace a saved key.
+   field. Keep it private. Switch Activate Service to ON. On first use,
+   DHRSS downloads Soloist from Spotify. Your Mac also prepares its audio
+   engine. If startup fails, the switch returns to OFF. Check the message,
+   correct the problem and switch it back ON.
 
 4. Start with the amplifier volume low. If automatic playback is off or
    unavailable, open Music Server on the player, select Living Room and
-   play Living Room - Live 24-bit. Use the bridge name you chose above.
+   play Living Room - Live 24-bit. Use the device name you chose above.
    On a recognized Pioneer N-50AE, leave Network idle for automatic start.
 
 5. In Spotify, select Living Room from the device list and play a song.
    On Mac, use Spotify on that Mac for the first connection. Choose Lossless
-   for the bridge in Spotify's quality settings when available.
+   for that device in Spotify's quality settings when available.
 
-Click the waveform icon for Preferences, Live Monitor or help.
+Click the waveform icon to turn Activate Service ON or OFF, open Preferences
+or view Live Monitor. Turn the service OFF before using Change key.
 For pairing, Soloist updates and troubleshooting, see the full guide.
 https://github.com/elv3n12/DHRSS#readme
 

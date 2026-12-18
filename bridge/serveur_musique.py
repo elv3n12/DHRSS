@@ -38,7 +38,7 @@ def reader(ip):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
         route.connect((target, 1900))
         local = private_ip(route.getsockname()[0])
-    require(local != target, "The bridge and player must have different IP addresses.")
+    require(local != target, "The computer running DHRSS and the player must have different IP addresses.")
     return SimpleNamespace(ip=target, local=local)
 
 

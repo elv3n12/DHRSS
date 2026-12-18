@@ -48,7 +48,7 @@ class Menu:
         self.auto = startup_file().exists()
 
     def labels(self):
-        return [self.message[:65], "Switch Bridge Off" if self.active else "Switch Bridge On",
+        return [self.message[:65], "Activate Service  ·  " + ("ON" if self.active else "OFF"),
                 "Preferences…", "Live Monitor…", "Launch at Login", "About DHRSS", "Quit DHRSS"]
 
     def choose(self, index):
@@ -97,6 +97,7 @@ class MacMenu(Menu):
         self.active, self.message = active, status
         for row, label in zip(self.items, self.labels()):
             row.setTitle_(label)
+        self.items[1].setState_(int(self.active))
         self.items[4].setState_(int(self.auto))
         self.item.button().setToolTip_(status)
 
@@ -139,7 +140,7 @@ class WindowsMenu(Menu):
             try:
                 for i, label in enumerate(self.labels()):
                     flags = c.MF_GRAYED if not i else c.MF_STRING
-                    if i == 4 and self.auto:
+                    if (i == 1 and self.active) or (i == 4 and self.auto):
                         flags |= c.MF_CHECKED
                     g.AppendMenu(menu, flags, i, label)
                 x, y = g.GetCursorPos()

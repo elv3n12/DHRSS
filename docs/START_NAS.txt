@@ -18,8 +18,8 @@ private home folder. For Linux or Raspberry Pi, you can prepare it directly
 on the target computer. The preparation step needs Python 3.9 or later,
 curl and either macOS tar or Linux dpkg-deb.
 
-Set up the bridge
------------------
+Set up DHRSS
+------------
 1. On the NAS or Linux computer that will run DHRSS, use uname -m to check
    the processor. Download the matching Linux Soloist archive from Spotify.
    Choose x86_64 Linux for x86_64 or ARMv8/AArch64 Linux for aarch64.
@@ -34,7 +34,7 @@ Set up the bridge
 
 3. Transfer that folder to your NAS before pairing. On the target computer,
    open the installed DHRSS folder and run python3 audio_engine.py.
-   Look for PCM24 verified 11025 frames. This test stays inside the bridge.
+   Look for PCM24 verified 11025 frames. This test runs locally.
 
 4. Obtain your Spotify Soloist Key at the address below.
    https://developer.spotify.com/dashboard/soloist
@@ -42,12 +42,12 @@ Set up the bridge
    prompt. Keep your key, session, logs and installed folder private.
    Run python3 service.py start and then python3 service.py status.
 
-5. Keep the amplifier low. On your player, open Music Server, select the
-   bridge and play its Live 24-bit track. In Spotify, choose the same
-   bridge name, play a song and select Lossless if available.
+5. Keep the amplifier low. On your player, open Music Server, select your
+   device name and play its Live 24-bit track. In Spotify, choose the same
+   name, play a song and select Lossless if available.
 
 Run python3 service.py logs to follow playback and Ctrl+C to leave the log.
-Run python3 service.py stop to stop a manually started bridge.
+Run python3 service.py stop to stop a manually started service.
 
 See docs/LINUX.md for DSM startup, systemd, updates and removal.
 See docs/COMPATIBILITE.md for tested players and limits.

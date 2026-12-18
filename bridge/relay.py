@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bridge Soloist to a UPnP player. Music Server is the default. Pioneer control is optional."""
+"""Send music from Soloist to a UPnP player. Music Server is the default. Pioneer control is optional."""
 import argparse
 import contextlib
 import json

@@ -90,7 +90,7 @@ class Preferences:
         shade.setAutoresizingMask_(A.NSViewWidthSizable | A.NSViewHeightSizable)
         shade.setFillColor_(A.NSColor.colorWithSRGBRed_green_blue_alpha_(0.048, 0.057, 0.095, 0.63))
         self.groups = [self.shape(14) for _ in range(3)]
-        self.rules = [self.shape(0) for _ in range(4)]
+        self.rules = [self.shape(0) for _ in range(5)]
         for rule in self.rules:
             rule.setFillColor_(self.white.colorWithAlphaComponent_(0.105))
         self.icon = self.shape(12)
@@ -100,10 +100,10 @@ class Preferences:
         self.status = self.text("", 12, color=self.light)
         self.status.setLineBreakMode_(A.NSLineBreakByWordWrapping)
         self.status.setMaximumNumberOfLines_(2)
-        self.play = self.button("Start bridge", self.toggle)
-        self.play.setControlSize_(A.NSControlSizeLarge)
-        self.play.setBezelStyle_(A.NSBezelStyleRounded)
-        self.play.setFont_(A.NSFont.systemFontOfSize_weight_(13, A.NSFontWeightSemibold))
+        self.service_row = self.label("Activate Service", "power")
+        self.service_text = self.text("OFF", 11, A.NSFontWeightSemibold, self.light)
+        self.service_text.setAlignment_(A.NSTextAlignmentRight)
+        self.play = self.switch("Activate Service", self.toggle)
         self.output = self.label("Network player", "hifispeaker.2")
         self.player = A.NSPopUpButton.alloc().initWithFrame_pullsDown_(frame(0, 0, 210, 26), False)
         self.bind(self.player, self.select)
@@ -113,8 +113,8 @@ class Preferences:
         self.current_player.setLineBreakMode_(A.NSLineBreakByTruncatingTail)
         self.address = self.field("Local IPv4 address")
         self.scan = self.button("", self.rescan, "arrow.clockwise", "Scan again")
-        self.name_label = self.label("Bridge name in Spotify", "music.note")
-        self.name = self.field("Bridge name in Spotify")
+        self.name_label = self.label("Device name in Spotify", "music.note")
+        self.name = self.field("Device name in Spotify")
         self.name.setStringValue_(owner.name.get())
         self.key_label = self.label("Spotify Soloist Key", "key")
         self.key = self.field("Paste your key", secure=True)
@@ -251,6 +251,7 @@ class Preferences:
         if not self.owner.active:
             self.owner.key.set(str(self.key.stringValue()))
         self.owner.toggle()
+        self.play.setState_(int(self.owner.service_on))
         if self.owner.active:
             self.key.setStringValue_("")
         self.owner.key.set("")
@@ -271,22 +272,19 @@ class Preferences:
         key_field = bool(o.key_entry.grid_info())
         state = (active, status, tuple(o.players), address, o.pending, o.searching, key_field, o.expanded,
                  o.autoplay.get(), o.covers.get(), o.profile.get(), o.detected, o.hint.get(),
-                 o.play.instate(["disabled"]), str(o.play.cget("text")), self.editing_ip)
+                 o.play.instate(["disabled"]), o.service_on, self.editing_ip)
         if state == self.previous:
             return
         self.previous = state
         brief = status.replace("Streaming  ·  Stereo WAV, 24-bit / 44.1 kHz", "Streaming  ·  24-bit / 44.1 kHz")
-        self.status.setStringValue_(brief or ("Choose a player" if not address else "Bridge off"))
+        self.status.setStringValue_(brief or ("Choose a player" if not address else "Ready"))
         self.status.setToolTip_(status)
         self.status.setTextColor_(self.blue if active else self.light)
         self.current_player.setStringValue_(address)
         self.current_player.setToolTip_(address)
-        self.play.setTitle_(str(o.play.cget("text")))
-        self.play.setAccessibilityLabel_(self.play.title())
-        self.play.setToolTip_(self.play.title())
-        self.play.setBordered_(True)
-        self.play.setBezelColor_(A.NSColor.controlColor() if active else A.NSColor.systemBlueColor())
-        self.play.setContentTintColor_(self.white)
+        self.play.setState_(int(o.service_on))
+        self.service_text.setStringValue_(o.service_label.get())
+        self.service_text.setTextColor_(self.blue if o.service_on else self.light)
         self.play.setEnabled_(not o.play.instate(["disabled"]))
         choices = list(o.players)
         if not self.editing_ip and address and address not in choices:
@@ -324,7 +322,7 @@ class Preferences:
             self.profile.selectItemWithTitle_(o.profile.get())
         hint = o.hint.get()
         if active and not o.first and o.detected and o.choice().mode(o.detected) != "catalogue":
-            hint = "Stop the bridge to change your settings."
+            hint = "Turn off the service to change your settings."
         self.hint.setStringValue_(hint)
         self.advanced.setImage_(A.NSImage.imageWithSystemSymbolName_accessibilityDescription_(
             "chevron.down" if o.expanded else "chevron.right", None))
@@ -337,7 +335,7 @@ class Preferences:
         options = int(auto) + int(covers)
         detail = 42 if profile else 0
         advanced = 56 + detail if o.expanded else 0
-        height = 346 + (options * 42 + 12 if options else 0) + advanced
+        height = 390 + (options * 42 + 12 if options else 0) + advanced
         if height != self.height:
             rect = self.window.frame()
             rect.origin.y += rect.size.height - height
@@ -357,29 +355,31 @@ class Preferences:
 
         place(self.icon, 22, 40, 45, 45)
         place(self.heading, 79, 38, 210, 26)
-        place(self.status, 79, 65, 236, 32)
-        place(self.play, WIDTH-149, 43, 132, 38)
-        place(self.groups[0], 18, 108, WIDTH-36, 132)
-        for i in range(2):
+        place(self.status, 79, 65, WIDTH-105, 32)
+        place(self.groups[0], 18, 108, WIDTH-36, 176)
+        for i in range(3):
             place(self.rules[i], 60, 152+i*44, WIDTH-96, 1)
-        row(self.output, 109)
+        row(self.service_row, 109)
+        place(self.service_text, 337, 123, 46, 18)
+        place(self.play, 394, 117, 41, 26)
+        row(self.output, 153)
         locked = o.active
-        place(self.current_player, 191, 122, 240, 21, locked)
-        place(self.player, 187, 116, 218, 29, not self.editing_ip and not locked)
-        place(self.address, 186, 121, 215, 22, self.editing_ip and not locked)
-        place(self.scan, 407, 116, 33, 28, not locked)
-        row(self.name_label, 153)
-        place(self.name, 220, 166, 211, 21)
-        row(self.key_label, 197)
-        place(self.saved, 376 if locked else 283, 210, 55, 22, not key_field)
-        place(self.change, 346, 205, 91, 28, not key_field and not locked)
-        place(self.key, 201, 210, 151, 23, key_field)
-        place(self.get_key, 354, 205, 85, 28, key_field)
-        y = 252
+        place(self.current_player, 191, 166, 240, 21, locked)
+        place(self.player, 187, 160, 218, 29, not self.editing_ip and not locked)
+        place(self.address, 186, 165, 215, 22, self.editing_ip and not locked)
+        place(self.scan, 407, 160, 33, 28, not locked)
+        row(self.name_label, 197)
+        place(self.name, 220, 210, 211, 21)
+        row(self.key_label, 241)
+        place(self.saved, 376 if locked else 283, 254, 55, 22, not key_field)
+        place(self.change, 346, 249, 91, 28, not key_field and not locked)
+        place(self.key, 201, 254, 151, 23, key_field)
+        place(self.get_key, 354, 249, 85, 28, key_field)
+        y = 296
         place(self.groups[1], 18, y, WIDTH-36, 42*options, bool(options))
         row(self.auto_label, y, auto)
         place(self.autoplay, 394, y+8, 41, 26, auto)
-        place(self.rules[2], 60, y+42, WIDTH-96, 1, covers)
+        place(self.rules[3], 60, y+42, WIDTH-96, 1, covers)
         row(self.covers_label, y+42, covers)
         place(self.covers, 394, y+50, 41, 26, covers)
         y += (42*options + 12 if options else 0)
@@ -390,7 +390,7 @@ class Preferences:
         place(self.groups[2], 18, y, WIDTH-36, 48+detail, o.expanded)
         place(self.profile_label, 33, y+14, 102, 22, profile)
         place(self.profile, 149, y+7, 289, 29, profile)
-        place(self.rules[3], 33, y+42, WIDTH-66, 1, profile)
+        place(self.rules[4], 33, y+42, WIDTH-66, 1, profile)
         y += detail
         for button, x, w in ((self.test, 27, 119), (self.install, 163, 138), (self.download, 321, 114)):
             place(button, x, y+10, w, 28, o.expanded)

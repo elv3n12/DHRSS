@@ -54,7 +54,7 @@ def update(archive):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         staging = Path(tmp)
         if unpack(archive, staging) != architecture(ENGINE / "soloist"):
-            raise ValueError("This Soloist version does not match your bridge processor.")
+            raise ValueError("This Soloist version does not match your processor.")
         probe = command("soloist", "--version")
         probe[-2] = str(staging / "soloist")
         subprocess.run(probe, check=True, timeout=8)
@@ -69,10 +69,10 @@ if __name__ == "__main__":
     parser.add_argument("archive", type=Path)
     args = parser.parse_args()
     if os.geteuid() == 0:
-        parser.error("Use the regular account that runs the bridge.")
+        parser.error("Use the regular account that runs DHRSS.")
     try:
         update(args.archive)
     except BlockingIOError:
-        parser.error("Stop the bridge before updating Soloist.")
+        parser.error("Stop DHRSS before updating Soloist.")
     except (ValueError, OSError, tarfile.TarError, subprocess.SubprocessError) as error:
         parser.error(str(error))

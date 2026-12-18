@@ -69,9 +69,9 @@ class Desktop(unittest.TestCase):
         main = tray.Menu(messages)
         main.choose(1)
         self.assertEqual(messages.get_nowait(), ("action", 1))
-        self.assertEqual("Switch Bridge On", main.labels()[1])
+        self.assertEqual("Activate Service  ·  OFF", main.labels()[1])
         main.active = True
-        self.assertEqual("Switch Bridge Off", main.labels()[1])
+        self.assertEqual("Activate Service  ·  ON", main.labels()[1])
 
     @patch("tray.WINDOWS", False)
     @patch("tray.sys.frozen", True, create=True)

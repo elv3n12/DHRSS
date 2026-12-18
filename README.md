@@ -8,11 +8,11 @@ DHRSS adds a new destination to Spotify Connect. Pick a song on your phone. Spot
 
 ## Downloads
 
-**[Download for Mac](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.4/DHRSS-macOS-Apple-Silicon.zip)** · **[Download for Windows](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.4/DHRSS-Windows-x64.zip)** · **[Download for Synology & Linux](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.4/DHRSS-Synology-Linux.zip)**
+**[Download for Mac](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.5/DHRSS-macOS-Apple-Silicon.zip)** · **[Download for Windows](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.5/DHRSS-Windows-x64.zip)** · **[Download for Synology & Linux](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.5/DHRSS-Synology-Linux.zip)**
 
 [Synology, Linux and Raspberry Pi setup guide](docs/LINUX.md) · Command-line kit for x64 and ARM64. DSM Package Center cannot install this ZIP.
 
-[Project website](https://elv3n12.github.io/DHRSS/) · [Beta 4 release notes and checksums](https://github.com/elv3n12/DHRSS/releases/tag/v0.1.0-beta.4) · [Build from source](docs/DEVELOPPEMENT.md)
+[Project website](https://elv3n12.github.io/DHRSS/) · [Beta 5 release notes and checksums](https://github.com/elv3n12/DHRSS/releases/tag/v0.1.0-beta.5) · [Build from source](docs/DEVELOPPEMENT.md)
 
 DHRSS is free and open source, with no daily listening limit. You need **Spotify Premium**, your own [Spotify Soloist Key](https://developer.spotify.com/dashboard/soloist) and a compatible player.
 
@@ -43,24 +43,24 @@ This is a beta. The Mac build has no Apple notarization and the Windows app has 
 
 1. Turn on the player. Open DHRSS on the same home network and allow local network access.
 2. Choose your **Network player**. DHRSS scans automatically. If yours is missing, click the refresh arrow on Mac or **Scan again** on Windows. You can also choose **Enter IP address…** on Mac or type the player's local IPv4 address in the Windows player box.
-3. Set **Bridge name in Spotify** to something recognizable, such as **Living Room**.
+3. Set **Device name in Spotify** to something recognizable, such as **Living Room**.
 4. Click **Get key** and follow [Spotify's instructions](https://developer.spotify.com/personal/documentation/soloist/concepts/authentication). Paste your key into the masked **Spotify Soloist Key** field. Keep it private.
-5. Click **Start bridge**. On the first run, DHRSS downloads Soloist directly from Spotify if it has no local copy. The Mac app also downloads and checks its audio engine. Allow a little extra time.
+5. In **Preferences**, switch **Activate Service** to **ON**. On the first run, DHRSS downloads Soloist directly from Spotify if it has no local copy. The Mac app also downloads and checks its audio engine. Allow a little extra time.
 
 ### 3. Play a song
 
 Start with the amplifier volume low. Spotify can restore a previous playback level.
 
 - If **Start playback from Spotify** is on, leave the player idle with an empty queue.
-- If the switch is off or missing in the automatic profile, open **Music Server → Living Room → Living Room - Live 24-bit** on your player. Substitute your bridge name.
+- If **Start playback from Spotify** is off or missing in the automatic profile, open **Music Server → Living Room → Living Room - Live 24-bit** on your player. Use the device name you chose.
 
-In Spotify, open the device list, select **Living Room** and press play. On Mac, use the Spotify app on that Mac for the first connection. If playback was already running, pause and resume. Select **Lossless** in Spotify's quality settings for the bridge when available.
+In Spotify, open the device list, select **Living Room** and press play. On Mac, use the Spotify app on that Mac for the first connection. If playback was already running, pause and resume. Select **Lossless** in Spotify's quality settings for that device when available.
 
 **Check the source quality in Spotify.** [Soloist supports Lossless up to 24-bit / 44.1 kHz](https://developer.spotify.com/blog/2026-08-13-introducing-spotify-soloist). Your player's WAV display shows the local stream format, which stays at 24 bits even for a 16-bit source. It cannot confirm the source resolution or bit-perfect playback.
 
 ## Everyday use
 
-Click the waveform icon in the Mac menu bar or Windows notification area. Closing Preferences leaves the bridge running.
+Click the waveform icon in the Mac menu bar or Windows notification area. Closing Preferences keeps the service running.
 
 <p>
   <img src="docs/images/preferences.png" width="48%" alt="DHRSS preferences with a Pioneer N-50AE selected">
@@ -69,24 +69,25 @@ Click the waveform icon in the Mac menu bar or Windows notification area. Closin
 
 | Menu | What it does |
 | --- | --- |
-| **Switch Bridge On / Off** | Starts or stops streaming with your saved settings. |
-| **Preferences…** | Stop the bridge to change the player, name or playback options, then restart it. |
+| **Activate Service** | **ON** starts the service with your saved settings. **OFF** stops it. |
+| **Preferences…** | Set **Activate Service** to **OFF**, change your player, name or playback options, then switch it back **ON**. |
 | **Live Monitor…** | Shows left and right levels, frames sent, buffering, added silence and the six most recent messages. |
-| **Launch at Login** | Starts the bridge when you sign in. Off by default. |
+| **Launch at Login** | Starts the service when you sign in. Off by default. |
 | **About DHRSS** | Opens this guide. |
-| **Quit DHRSS** | Stops the bridge and closes the app. |
+| **Quit DHRSS** | Stops the service and closes the app. |
 
-Once the app shows **Spotify Soloist Key · Saved**, the key field stays hidden. To replace it, stop the bridge and click **Change key**. Leave the field blank to keep your saved session.
+When **Spotify Soloist Key** shows **Saved**, the key field stays hidden. To replace it, set **Activate Service** to **OFF**, click **Change key**, enter the new key and switch the service back **ON**. Leave the field blank to keep your saved session.
 
 DHRSS chooses a profile and shows the controls your player supports. On the Pioneer N-50AE, **Update cover art and track info** can briefly interrupt the sound between tracks. Turn it off to keep the stream open and the first artwork on screen. Gapless playback is not guaranteed.
 
-Under **Advanced settings**, use **Check setup** to test the audio setup. When several profiles are available, use **Player profile** to select one manually. Return to **Automatic (recommended)** to restore the playback switches.
+In **Advanced settings**, **Check setup** and **Import Soloist…** leave the service status unchanged. When several profiles are available, use **Player profile** to select one manually. Return to **Automatic (recommended)** to restore the playback switches.
 
 ## Troubleshooting
 
 | Symptom | What to try |
 | --- | --- |
-| The bridge is missing in Spotify | Check the bridge name, key and local network permissions. Use the same home network and avoid guest Wi-Fi. On Mac, try Spotify on that Mac first. |
+| **Activate Service** returns to **OFF** | Startup failed. Read the status message, correct the problem, then switch it back **ON**. |
+| Device missing in Spotify | Check that **Activate Service** is **ON**. Verify the device name, key and local network permissions. Use the same home network and avoid guest Wi-Fi. On Mac, try Spotify on that Mac first. |
 | Spotify plays but the frame counter stays still | Open the live track manually or clear the player's queue for automatic playback. Pause and resume Spotify. |
 | The counter advances but the meters stay flat | Check the active Spotify device. On Windows, check VB-CABLE and input permissions. Keep the amplifier low while troubleshooting. |
 | The meters move but the hi-fi is silent | Check the amplifier input and try the live track in Music Server. The player may reject an open-ended WAV stream. |
@@ -96,23 +97,23 @@ Under **Advanced settings**, use **Check setup** to test the audio setup. When s
 
 Our first Mac setup needed a one-time pairing step. For a Soloist build that supports the saved key, try the following.
 
-1. Choose **Switch Bridge Off**. Keep the DHRSS data folder. Download the **Apple Silicon Mac** client from [Spotify](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates) for this step only.
-2. Extract it, open Terminal in its folder and run the command below with your bridge name. Never paste your key into a command.
+1. Set **Activate Service** to **OFF**. Keep the DHRSS data folder. Download the **Apple Silicon Mac** client from [Spotify](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates) for this step only.
+2. Extract it, open Terminal in its folder and run the command below with your device name. Never paste your key into a command.
 
 ```sh
 ./soloist --pair -n "Living Room" -D "$HOME/Library/Application Support/DHRSS/etat"
 ```
 
-3. Select the bridge in Spotify. When pairing finishes, the command exits. Choose **Switch Bridge On**, select the bridge again and play a song.
+3. Select the device in Spotify. When the command exits, switch **Activate Service** back **ON**, select the device again and play a song.
 
 ## Update Soloist
 
-[Spotify builds expire 90 days after the build date](https://developer.spotify.com/personal/documentation/soloist/concepts/overview). If a build expires or the automatic download fails, stop the bridge and get the appropriate file from [Spotify's official downloads](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates).
+[Spotify builds expire 90 days after the build date](https://developer.spotify.com/personal/documentation/soloist/concepts/overview). If a build expires or the automatic download fails, set **Activate Service** to **OFF** and get the appropriate file from [Spotify's official downloads](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates).
 
 - **Mac** · Choose **ARMv8/AArch64 Linux** for the isolated engine. Keep the `.tar.gz` intact. DHRSS checks automatic downloads against a known checksum. A newer build may require a manual import. Import only files from Spotify. DHRSS checks the structure, architecture and engine output of manual imports but cannot authenticate their origin.
 - **Windows** · Choose **x86_64 Windows**. Use the ZIP or the extracted `soloist.exe`. DHRSS verifies Spotify's signature.
 
-Choose **Preferences → Advanced settings → Import Soloist…**, select the file and start the bridge again. Your saved session stays in place. To update DHRSS itself, quit the app and replace it with the new download.
+Choose **Preferences → Advanced settings → Import Soloist…**, select the file and wait for confirmation. Switch **Activate Service** back **ON**. Your saved session stays in place. To update DHRSS itself, quit the app and replace it with the new download.
 
 ## Privacy and license
 

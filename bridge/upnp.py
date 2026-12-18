@@ -201,7 +201,7 @@ class Renderer:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
             route.connect((self.ip, 1900))
             self.local = private_ip(route.getsockname()[0])
-        require(self.local != self.ip, "The bridge and player must have different IP addresses.")
+        require(self.local != self.ip, "The computer running DHRSS and the player must have different IP addresses.")
         self.services, self.manufacturer, self.model, self.identity = discover(self.ip, self.local)
 
     def call(self, name, **params):

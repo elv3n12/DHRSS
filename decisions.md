@@ -84,3 +84,9 @@
 - Publish one English page at https://elv3n12.github.io/DHRSS/ with a direct Mac and Windows download. Prioritize the visitor's desktop platform while keeping both links available without JavaScript. Link to the Synology guide and list Premium and Soloist requirements.
 - Express the benefit without promising universal DLNA compatibility. Use the blue waveform icon, a ribbon of dots, local fonts and a light or dark interface based on system preference. Do not collect visitor or listening data in the app page.
 - Deploy only site/ from main via GitHub Pages. Keep all personal configuration, build artifacts and local setup files outside that directory.
+
+## 2026-12-18 · One switch for the service
+
+- Put **Activate Service** and its current ON or OFF state on one line in Preferences. Keep the menu in sync, including after a failed start. A setup check or an import leaves the service off.
+- Use **Device name in Spotify** and **service** throughout the desktop apps, command line and listening guides. Preserve saved device names, session data and audio routing.
+- Check the signed Windows client's available flags during the build without supplying credentials. Keep the dedicated Windows output for this release. A separate listening test is required before replacing it.

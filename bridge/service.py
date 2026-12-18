@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Manage your DHRSS bridge on Linux."""
+"""Manage DHRSS on Linux."""
 import argparse
 import fcntl
 import getpass
@@ -40,7 +40,7 @@ def running():
 
 def associate():
     if running():
-        sys.exit("Stop the bridge before changing your Spotify Soloist Key.")
+        sys.exit("Stop DHRSS before changing your Spotify Soloist Key.")
     if not sys.stdin.isatty():
         sys.exit("Run the pairing command from an interactive terminal.")
     with warnings.catch_warnings():
@@ -111,7 +111,7 @@ def follow():
     pid = running()
     if not pid:
         sys.exit("Service stopped.")
-    print("DHRSS • Live log • Ctrl+C closes the log and leaves the bridge running", flush=True)
+    print("DHRSS • Live log • Ctrl+C closes the log and leaves DHRSS running", flush=True)
     try:
         while running() == pid:
             with LOG.open() as stream:
@@ -134,10 +134,10 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     aliases = {old: new for new, old in COMMANDS.items()}
     parser.add_argument("command", type=lambda value: aliases.get(value, value), choices=tuple(COMMANDS))
-    parser.add_argument("name", nargs="?", help="New bridge name")
+    parser.add_argument("name", nargs="?", help="New device name")
     options = parser.parse_args(argv)
     if (options.command == "rename") != (options.name is not None):
-        parser.error('To change the bridge name, run service.py rename "Living Room".')
+        parser.error('To change the device name, run service.py rename "Living Room".')
     return parser, COMMANDS[options.command], options.name
 
 
@@ -145,7 +145,7 @@ def main():
     os.umask(0o077)
     parser, cmd, new_name = parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
-        sys.exit("Use a regular Linux account on the bridge.")
+        sys.exit("Use a regular Linux account on the computer running DHRSS.")
     private_dir(BASE)
     private_dir(STATE)
     if cmd == "verifier":
@@ -164,7 +164,7 @@ def main():
         if cmd == "renommer":
             from upnp import bridge_name
             if running():
-                sys.exit("Stop the bridge before renaming it.")
+                sys.exit("Stop DHRSS before renaming it.")
             try:
                 name = bridge_name(new_name)
             except ValueError as error:

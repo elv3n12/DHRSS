@@ -7,10 +7,10 @@ Start with **Music Server**, **DLNA** or **UPnP** in your player's input menu. D
 ## Try your player
 
 1. Start DHRSS with the player and computer on the same home network. Choose the player or enter its local IPv4 address. Leave the profile on automatic.
-2. On a receiver, leave **Start playback from Spotify** off for the first test. If the box is missing, use the same manual procedure. Start the bridge.
-3. Set the amplifier low. On the player, open **Music Server**, select the bridge name and choose its **Live 24-bit** track.
-4. In Spotify, select the bridge and play a song. Check that you can hear it, then pause, resume and skip to the next track.
-5. If DHRSS offers **Start playback from Spotify**, you can test it separately. Stop manual playback, clear the queue and enable the setting with the bridge stopped. Restart the bridge, then play from Spotify. On an AV receiver this can change the input even if you are watching TV.
+2. On a receiver, leave **Start playback from Spotify** off for the first test. If the switch is missing, use the same manual procedure. Set **Activate Service** to **ON**.
+3. Set the amplifier low. On the player, open **Music Server**, select the name you chose in **Device name in Spotify** and choose its **Live 24-bit** track.
+4. In Spotify, select the same device and play a song. Check that you can hear it, then pause, resume and skip to the next track.
+5. If DHRSS offers **Start playback from Spotify**, you can test it separately. Stop playback, clear the queue and switch **Activate Service** to **OFF**. Enable **Start playback from Spotify**, then switch **Activate Service** back **ON** and play a song. On an AV receiver this can change the input even if you are watching TV.
 
 DHRSS never sends power, volume or mute commands. Keep control of listening level at the amplifier. For help, see [troubleshooting](../README.md#troubleshooting).
 
@@ -28,13 +28,13 @@ DHRSS never sends power, volume or mute commands. Keep control of listening leve
 | Windows x64 | Playback through VB-CABLE still needs a physical PC test. |
 | Denon, Yamaha, Lumin and other brands | Hardware results welcome. Different models and firmware versions may behave differently. |
 
-The frame counter measures what DHRSS sent. It cannot measure what reached the DAC. The bridge keeps the output rate at 44.1 kHz. Software volume, normalization, audio routing and player processing can change the samples. A successful internal reference test does not establish bit-perfect playback from Spotify to the DAC.
+The frame counter measures what DHRSS sent. It cannot measure what reached the DAC. DHRSS keeps the output rate at 44.1 kHz. Software volume, normalization, audio routing and player processing can change the samples. A successful internal reference test does not establish bit-perfect playback from Spotify to the DAC.
 
 ## How desktop profiles work
 
 On Mac and Windows, DHRSS checks the selected player's controls, its advertised WAV support over HTTP, playback state and queue. These checks leave the current music alone. A busy player can still be recognized. DHRSS checks it again before starting automatic playback.
 
-- **Music Server** lets the player browse the bridge and request its single live track. The server accepts requests only from the selected player’s IP address. Browsing from a separate controller may fail. This fallback is available even when DHRSS cannot verify WAV support.
+- **Music Server** lets the player browse DHRSS and request its single live track. The server accepts requests only from the selected player’s IP address. Browsing from a separate controller may fail. This fallback is available even when DHRSS cannot verify WAV support.
 - **Standard UPnP** requires a MediaRenderer that advertises WAV and responds to standard [AVTransport](https://upnp.org/specs/av/UPnP-av-AVTransport-v1-Service.pdf) commands. Automatic playback waits for an idle player with an empty queue. Pausing releases the player. The display may keep the first song's details. DHRSS cannot tell which physical input is active.
 - **Pioneer N-50AE** adds checks for the model, Network input and network service. DHRSS releases the player after seven seconds of pause. Updating artwork and titles may reopen the stream between tracks. Turn off **Update cover art and track info** to keep the stream open and retain the first artwork.
 

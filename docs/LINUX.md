@@ -1,6 +1,6 @@
 # Run DHRSS on a NAS or Linux computer
 
-A NAS or small computer can keep the bridge available while your laptop sleeps. DHRSS runs in the background without a sound card. Use Spotify on your phone or computer to control playback. For a graphical setup, see the [Mac and Windows guide](../README.md#quick-start).
+A NAS or small computer can keep DHRSS available while your laptop sleeps. DHRSS runs in the background without a sound card. Use Spotify on your phone or computer to control playback. For a graphical setup, see the [Mac and Windows guide](../README.md#quick-start).
 
 ## Choose the computer that will run DHRSS
 
@@ -11,19 +11,19 @@ On the target machine, run `uname -m`. Use the result to choose the right [offic
 | `x86_64` | Intel Synology NAS, Intel or AMD PC | x86_64 Linux |
 | `aarch64` | Raspberry Pi with a 64-bit OS, compatible ARM64 NAS | ARMv8/AArch64 Linux |
 
-The target needs 64-bit Linux, Python 3.8 or newer, internet access and a regular account with a private home folder where it can run programs. You also need Spotify Premium and a [compatible music player](COMPATIBILITE.md). Use the same trusted home network for the player, bridge and Spotify app.
+The target needs 64-bit Linux, Python 3.8 or newer, internet access and a regular account with a private home folder where it can run programs. You also need Spotify Premium and a [compatible music player](COMPATIBILITE.md). Use the same trusted home network for the player, DHRSS host and Spotify app.
 
 - **Linux PC or Raspberry Pi** · Prepare the installation on that computer.
 - **Synology NAS** · Prepare the installation on a Mac or Linux PC. Enable a home folder and local SSH access for the NAS account. Keep SSH private to your home network.
 
 ## Prepare the installation
 
-1. Download the [Synology and Linux kit](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.4/DHRSS-Synology-Linux.zip). Extract it and open a terminal in the folder containing `install.py`.
+1. Download the [Synology and Linux kit](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.5/DHRSS-Synology-Linux.zip). Extract it and open a terminal in the folder containing `install.py`.
 2. Find the **music player's** local IPv4 address in its network settings. You can also run `python3 bridge/upnp.py` to search your network. Players that can only browse a server may be absent from the list.
 3. Download the Soloist Linux archive for the target computer using the table above. Keep the `.tar.gz` intact, even when preparing the folder on a Mac.
 4. The preparation computer needs Python 3.9 or newer and curl. Linux needs `dpkg-deb` from the `dpkg` package. macOS uses the built-in tar utility. On Debian and Raspberry Pi OS, check that Python 3, curl, dpkg and ca-certificates are available.
 
-Run the remaining commands under your regular account. Replace `192.168.10.40` with the **player's address**. Adjust the archive path and bridge name as needed.
+Run the remaining commands under your regular account. Replace `192.168.10.40` with the **player's address**. Adjust the archive path and device name as needed.
 
 ### Intel or AMD computer or NAS
 
@@ -45,7 +45,7 @@ Choose one mode at installation. The Linux service uses this setting on startup.
 | --- | --- |
 | `catalogue` | Open the live track on the player yourself. Try this first. |
 | `upnp` | Start a compatible, idle player from Spotify. This can switch an AV receiver away from another input. |
-| `pioneer` | Leave the Pioneer N-50AE idle on Network. The bridge updates cover art and track details. |
+| `pioneer` | Leave the Pioneer N-50AE idle on Network. DHRSS updates cover art and track details. |
 | `continuous` | Use the same Pioneer checks but keep the stream open and display the first track's details. |
 
 The installer checks 30 Debian packages and prints progress. It creates `~/DHRSS` outside the source tree. It refuses to overwrite an existing folder. To choose another location, supply `--dest` with a new folder path. The prepared folder includes the Soloist client and libraries. Keep it private.
@@ -89,22 +89,22 @@ python3 service.py start
 python3 service.py status
 ```
 
-Turn the amplifier down. In `catalogue` mode, open **Music Server → Living Room → Living Room - Live 24-bit** on your player. Use your chosen bridge name. In Spotify, select **Living Room** and play a song. If a session was already playing, pause and resume. Check the bridge's playback quality in Spotify and choose **Lossless** when available.
+Turn the amplifier down. In `catalogue` mode, open **Music Server → Living Room → Living Room - Live 24-bit** on your player. Use your chosen device name. In Spotify, select **Living Room** and play a song. If a session was already playing, pause and resume. Check the device's playback quality in Spotify and choose **Lossless** when available.
 
 ## Manage the service
 
-Run `cd "$HOME/DHRSS"` first. These commands apply to a manually started bridge. If systemd manages the bridge, use systemd to stop and start it.
+Run `cd "$HOME/DHRSS"` first. These commands apply to a manually started service. If systemd manages DHRSS, use systemd to stop and start it.
 
 | Task | Command |
 | --- | --- |
 | Check whether the service is running | `python3 service.py status` |
 | Follow the log | `python3 service.py logs`. Press Ctrl+C to leave the log. |
-| Stop the bridge | `python3 service.py stop` |
-| Rename the stopped bridge | `python3 service.py rename "Library"` |
+| Stop the service | `python3 service.py stop` |
+| Change the device name while stopped | `python3 service.py rename "Library"` |
 | Start with the saved mode | `python3 service.py start` |
 | Try a different mode after stopping | `python3 service.py upnp`. Replace `upnp` with `catalogue`, `pioneer` or `continuous` as needed. |
 
-To change a saved setting, stop the service and edit the relevant text file. The file `mode` holds `catalogue`, `upnp`, `pioneer` or `continu`, the stored name for continuous playback. The file `lecteur` holds the player's address. The file `nom` holds the bridge name. Soloist manages private data in `etat/`. Legacy French service commands still work.
+To change a saved setting, stop the service and edit the relevant text file. The file `mode` holds `catalogue`, `upnp`, `pioneer` or `continu`, the stored name for continuous playback. The file `lecteur` holds the player's address. The file `nom` holds the device name. Soloist manages private data in `etat/`. Legacy French service commands still work.
 
 ## Start at boot on Synology DSM
 
@@ -116,7 +116,7 @@ To change a saved setting, stop the service and edit the relevant text file. The
 exec /usr/bin/python3 "$HOME/DHRSS/demarrage_nas.py"
 ```
 
-4. Enable the task and choose **Run** to test it. The script checks whether Soloist responds and retries during startup. Read `demarrage.log` for the result. It leaves an active service alone. Starting the bridge does not start a song.
+4. Enable the task and choose **Run** to test it. The script checks whether Soloist responds and retries during startup. Read `demarrage.log` for the result. It leaves an active service alone. DHRSS waits for playback from Spotify.
 
 ## Start automatically on Linux with systemd
 
@@ -145,4 +145,4 @@ python3 service.py start
 
 Use `soloist_release_arm64.tar.gz` for ARM64. The update preserves `etat/`. To upgrade DHRSS itself, prepare a separate folder with `--dest`. Stop the old installation, pair the new one and test it before retiring the old folder. Update any startup task that uses the previous path.
 
-To uninstall, disable the DSM task or run `systemctl --user disable --now dhrss.service` if applicable. Stop the bridge. Removing the private installation folder also deletes the local session. The package cache lives in `~/.cache/dhrss` on the preparation computer.
+To uninstall, disable the DSM task or run `systemctl --user disable --now dhrss.service` if applicable. Stop the service. Removing the private installation folder also deletes the local session. The package cache lives in `~/.cache/dhrss` on the preparation computer.

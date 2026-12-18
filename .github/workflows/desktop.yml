@@ -31,6 +31,8 @@ jobs:
           PYTHONPATH: bridge
         shell: python
         run: |
+          import re
+          import subprocess
           from pathlib import Path
           from queue import Queue
           from tempfile import TemporaryDirectory
@@ -38,6 +40,11 @@ jobs:
           with TemporaryDirectory() as tmp:
               client = prepare_client(Path(tmp), True, Queue())
               assert client.is_file()
+              # List just the option names from the verified client. No login or audio device needed.
+              help_text = subprocess.check_output([str(client), "--help"], cwd=tmp,
+                                                  stderr=subprocess.STDOUT, timeout=8)
+              flags = sorted(set(re.findall(rb"--[a-z][a-z0-9-]*", help_text)))
+              print("Soloist options", b" ".join(flags).decode("ascii"))
       - name: Build and verify the desktop app
         run: python installer/build_desktop.py
       - uses: actions/upload-artifact@v4

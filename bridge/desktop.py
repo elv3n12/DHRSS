@@ -75,7 +75,7 @@ def perform(options, key, check, events, stop, folder, meter, legacy=""):
         target = reader(ip)
         state = folder / "etat"
         if not check and not key and not (state.is_dir() and any(state.iterdir())):
-            raise ValueError("Enter your Spotify Soloist Key to start the bridge.")
+            raise ValueError("Enter your Spotify Soloist Key to activate the service.")
         binary = prepare_client(folder, WINDOWS, events, legacy)
         if stop.is_set():
             return
@@ -123,7 +123,7 @@ def perform(options, key, check, events, stop, folder, meter, legacy=""):
                       mode == "continu", client.engine, stop, options["name"], meter, options["identity"])
         finally:
             relay.LOG.removeHandler(handler)
-        events.put(("message", "Bridge stopped."))
+        events.put(("message", "Service off."))
     except ValueError as exc:
         events.put(("message", str(exc)))
     except Exception as exc:
@@ -167,13 +167,9 @@ class Window:
             style.map("More.TButton", background=[("active", "#dfe4ec")])
             style.configure("TCheckbutton", padding=(0, 2), indicatorcolor="white", background=BG)
             style.map("TCheckbutton", indicatorcolor=[("selected", "#b9d9ff")], foreground=[("disabled", MUTED)])
-            style.configure("Play.TButton", background=ACCENT, foreground="white", font=(FONT, 13, "bold"))
-            style.map("Play.TButton", foreground=[("disabled", "white")],
-                      background=[("disabled", MUTED), ("active", "#004eaf")])
         else:
             style.configure("TButton", font="TkDefaultFont")
             style.configure("More.TButton", font="TkDefaultFont", foreground=ACCENT)
-            style.configure("Play.TButton", font="TkDefaultFont")
             style.configure("TCombobox", padding=4)
             style.configure("TEntry", padding=5)
         header = tk.Frame(root, bg=BG, padx=24, pady=12)
@@ -235,7 +231,7 @@ class Window:
         self.search = ttk.Button(box, text="Scan again", width=9, command=self.scan)
         self.search.grid(row=2, column=1, padx=(8, 0), sticky="ew")
         self.controls.extend((self.picker, self.search))
-        label(3, "Bridge name in Spotify")
+        label(3, "Device name in Spotify")
         field(4, self.name)
         self.key_label = label(5, "Spotify Soloist Key")
         self.key_link = link(5, "Get key", "https://developer.spotify.com/dashboard/soloist")
@@ -281,12 +277,18 @@ class Window:
                               command=lambda: webbrowser.open(SITE + "reference/downloads-and-updates"))
         official.grid(row=1, column=2, sticky="e", pady=(6, 0))
         self.controls.extend((self.combo, self.check, self.importer))
-        self.play = ttk.Button(box, text="Start bridge", style="Play.TButton", command=self.toggle)
-        if not WINDOWS:
-            self.play.configure(default="active")
-        self.play.grid(row=11, column=0, columnspan=2, sticky="ew" if WINDOWS else "e", pady=(6, 0))
-        if not WINDOWS:
-            self.play.configure(width=11)
+        self.service_on = False
+        self.switch_value = tk.BooleanVar(value=False)
+        self.service_label = tk.StringVar(value="OFF")
+        service = tk.Frame(box, bg=BG)
+        service.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(3, 5))
+        service.columnconfigure(0, weight=1)
+        self.play = ttk.Checkbutton(service, variable=self.switch_value, command=self.toggle,
+                                    text="Activate Service", cursor="hand2")
+        self.play.grid(row=0, column=0, sticky="ew")
+        self.indicator = tk.Label(service, textvariable=self.service_label, bg=BG,
+                                  fg=MUTED, font=(FONT, 10, "bold"), width=4)
+        self.indicator.grid(row=0, column=1, padx=(4, 0), sticky="e")
         label(12, "", 11, MUTED, False, textvariable=self.status, wraplength=408)
         self.status.trace_add("write", self.report)
         self.tray.update(False, self.status.get())
@@ -453,15 +455,13 @@ class Window:
             self.status.set(f"Select one of the {len(choices)} players found.")
 
     def report(self, *args):
-        self.tray.update(self.active, self.status.get())
+        self.tray.update(self.service_on, self.status.get())
         self.meter.note(self.status.get())
 
     def help(self, *args):
         for widget in (self.autoplay_btn, self.covers_btn, self.profile_label, self.combo, self.extra):
             widget.grid_remove()
         self.advanced.configure(text=("▾  " if self.expanded else "▸  ") + "Advanced settings")
-        if not WINDOWS:
-            self.play.grid_configure(row=11 if self.expanded else 9)
         if self.expanded:
             self.extra.grid()
         if self.detected is None:
@@ -504,7 +504,7 @@ class Window:
         def worker():
             try:
                 prepare_client(self.folder, WINDOWS, self.events, source=Path(path))
-                self.events.put(("message", "Soloist installed. Start the bridge when ready."))
+                self.events.put(("message", "Soloist installed. Turn on the service when ready."))
             except ValueError as error:
                 self.events.put(("message", str(error)))
             except Exception:
@@ -514,22 +514,32 @@ class Window:
 
         threading.Thread(target=worker).start()
 
+    def set_service(self, enabled):
+        # A diagnostic or an import locks the form without activating playback.
+        self.service_on = enabled
+        self.switch_value.set(enabled)
+        self.service_label.set("ON" if enabled else "OFF")
+        self.indicator.configure(fg=ACCENT if enabled else MUTED)
+        self.tray.update(enabled, self.status.get())
+
     def toggle(self):
         if self.active:
             if self.play.instate(["disabled"]):
                 return
+            self.set_service(False)
             self.status.set("Stopping…")
             self.stop.set()
             self.play.configure(state="disabled")
         else:
             self.start(False)
+        self.switch_value.set(self.service_on)
 
-    def lock(self, locked):
+    def lock(self, locked, service=False):
         for w in self.controls:
             w.configure(state="disabled" if locked else ("readonly" if isinstance(w, ttk.Combobox) and w is not self.picker else "normal"))
         self.check.configure(state="disabled" if locked else "normal")
         self.active = locked
-        self.tray.update(locked, self.status.get())
+        self.set_service(locked and service)
 
     def start(self, check):
         if self.active or self.pending or self.searching:
@@ -550,13 +560,10 @@ class Window:
             return
         if not check:
             self.meter.reset()
-        self.lock(True)
+        self.lock(True, service=not check)
         self.stop.clear()
-        if not WINDOWS:
-            self.play.configure(default="normal")
-        self.play.configure(text="Checking…" if check else "Stop bridge",
-                            state="disabled" if check else "normal")
-        self.status.set("Checking your setup…" if check else "Starting the bridge…")
+        self.play.configure(state="disabled" if check else "normal")
+        self.status.set("Checking your setup…" if check else "Starting the service…")
         options = dict(ip=ip, player=selection if device else "", name=name, **settings)
         old = self.saved.get(ip, {})
         if old.get("mode") in ("pioneer", "continu", "upnp") and old["mode"] not in self.detected.allowed:
@@ -597,7 +604,7 @@ class Window:
                     try:
                         login(not self.tray.auto)
                         self.tray.auto = not self.tray.auto
-                        self.tray.update(self.active, self.status.get())
+                        self.tray.update(self.service_on, self.status.get())
                     except Exception:
                         self.show()
                         self.status.set("Install DHRSS in a permanent folder and check permissions.")
@@ -613,9 +620,7 @@ class Window:
                     self.root.destroy()
                     return
                 self.lock(False)
-                self.play.configure(text="Start bridge", state="normal")
-                if not WINDOWS:
-                    self.play.configure(default="active")
+                self.buttons()
             elif kind == "state":
                 if value in ("idle", "playing", "paused", "buffering"):
                     self.first = False
@@ -642,6 +647,7 @@ class Window:
 
     def close(self):
         if self.active:
+            self.set_service(False)
             self.closing = True
             self.stop.set()
             self.status.set("Closing session…")
@@ -692,6 +698,22 @@ if __name__ == "__main__":
             root.update()
             if not window.key_entry.winfo_ismapped():
                 raise RuntimeError("Key field missing")
+            window.play.invoke()
+            if window.switch_value.get() or window.service_on or window.tray.active:
+                raise RuntimeError("Invalid activation should leave the service off")
+            window.lock(True)
+            if window.service_on or window.tray.active:
+                raise RuntimeError("Maintenance cannot switch the service on")
+            window.lock(True, service=True)
+            if not window.service_on or not window.switch_value.get() or not window.tray.active:
+                raise RuntimeError("Inconsistent service state")
+            window.play.invoke()
+            if window.service_on or not window.stop.is_set() or window.tray.active:
+                raise RuntimeError("Service stop failed")
+            window.events.put(("done", None))
+            window.poll()
+            if window.switch_value.get() or window.play.instate(["disabled"]):
+                raise RuntimeError("Service control did not reset")
             window.start(True)
             if window.active or "IPv4" not in window.status.get():
                 raise RuntimeError("UI check failed")
@@ -764,6 +786,16 @@ if __name__ == "__main__":
                 root.update()
                 if not native.window.isVisible() or native.covers.isHidden() or not native.profile.isHidden():
                     raise RuntimeError("Unexpected native controls")
+                window.lock(True, service=True)
+                native.refresh()
+                if not native.play.state() or native.service_text.stringValue() != "ON":
+                    raise RuntimeError("Service switch not synchronized")
+                native.play.performClick_(None)
+                root.update()
+                if window.service_on or native.play.state() or native.service_text.stringValue() != "OFF":
+                    raise RuntimeError("Native service stop failed")
+                window.events.put(("done", None))
+                window.poll()
                 native.autoplay.setState_(0)
                 native.set_options()
                 native.refresh()
