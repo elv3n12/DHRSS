@@ -26,7 +26,7 @@ MODES = {"Choisir la piste sur le lecteur": "catalogue",
          "Pioneer N-50AE · pochette et titres": "pioneer",
          "Pioneer N-50AE · flux continu": "continu"}
 HELP = {
-    "catalogue": "Ouvrez Music Server sur le lecteur, puis DHRSS et la piste en direct.",
+    "catalogue": "Ouvrez Music Server sur le lecteur, puis « {name} » et la piste en direct.",
     "upnp": "Vérifiez que l’ampli est libre. UPnP peut changer l’entrée d’un ampli en cours d’utilisation.",
     "pioneer": "Sur le Pioneer, choisissez Network et videz la file de lecture.",
     "continu": "Sur Network, la première pochette reste affichée entre les morceaux.",
@@ -184,6 +184,7 @@ class Window:
         link(9, "Installer", "https://vb-audio.com/Cable/" if WINDOWS else "https://existential.audio/blackhole/")
         label(10, "", 12, MUTED, False, textvariable=self.hint, wraplength=480, height=2)
         self.profile.trace_add("write", self.help)
+        self.name.trace_add("write", self.help)
         self.help()
         self.play = ttk.Button(box, text="Démarrer DHRSS", style="Play.TButton", command=self.toggle)
         self.play.grid(row=11, column=0, sticky="ew", pady=10)
@@ -202,7 +203,8 @@ class Window:
         self.meter.note(self.status.get())
 
     def help(self, *args):
-        self.hint.set(HELP[MODES[self.profile.get()]])
+        name = self.name.get().strip()[:40] or "DHRSS"
+        self.hint.set(HELP[MODES[self.profile.get()]].format(name=name))
 
     def choose(self):
         path = filedialog.askopenfilename(title="Choisir soloist.exe" if WINDOWS else "Choisir soloist")
@@ -321,6 +323,9 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory() as test:
             window = Window(root, Path(test))
             root.update()
+            window.name.set("Salon")
+            if "Salon" not in window.hint.get():
+                raise RuntimeError("Échec du renommage")
             window.start(True)
             if window.active or "IPv4" not in window.status.get():
                 raise RuntimeError("Échec du contrôle de l’interface")

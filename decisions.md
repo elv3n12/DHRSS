@@ -14,3 +14,8 @@
 ## 18 décembre 2026 — Compilation de bureau
 
 - Isoler la commande d’installation des dépendances dans un bloc YAML pour que les deux-points de l’option pip soient transmis tels quels à la commande.
+
+## 18 décembre 2026 — Préférences et suivi en direct
+
+- Reprendre le nom choisi dans l’aide du mode manuel dès la saisie et le vérifier lors du test d’ouverture des applications.
+- Illustrer le guide public avec les deux fenêtres macOS, une adresse fictive et un court signal synthétique. Le moniteur ne présente pas le format du WAV comme une mesure de la qualité reçue de Spotify.

@@ -6,6 +6,13 @@
 
 [**Télécharger DHRSS pour Mac ou Windows**](https://github.com/elv3n12/DHRSS/releases) · [Installer sur un NAS, un PC Linux ou un Raspberry Pi](docs/LINUX.md) · [Vérifier la compatibilité](docs/COMPATIBILITE.md)
 
+<p>
+  <img src="docs/images/preferences.png" width="49%" alt="Préférences de DHRSS sur Mac avec un pont nommé Salon">
+  <img src="docs/images/live-monitor.png" width="49%" alt="Moniteur DHRSS avec ses deux vumètres et le compteur de trames">
+</p>
+
+*À gauche, le pont de démonstration « Salon ». À droite, le moniteur alimenté par un court signal de référence.*
+
 ## Pourquoi ce projet existe
 
 Le Pioneer N-50AE sait lire du son en 24 bits. Pourtant, dans Spotify Connect, la destination d’origine de notre exemplaire ne proposait pas le mode Lossless. Remplacer un lecteur qui fonctionnait bien pour cette seule raison semblait disproportionné.
@@ -73,6 +80,8 @@ Conservez vos haut-parleurs habituels comme sortie par défaut. Réservez ce câ
 ### 4. Réglez le pont une seule fois
 
 Ouvrez DHRSS. Dans **Preferences**, renseignez l’adresse du **lecteur hi-fi**, choisissez le mode et donnez un nom au pont, par exemple **Salon**. Cliquez sur **Choisir** et sélectionnez le programme extrait `soloist` sur Mac ou `soloist.exe` sur Windows.
+
+Le **nom du pont** est celui que vous retrouverez dans la liste des appareils de Spotify. Utilisez un nom court, par exemple « Salon », « Bureau » ou « Chaîne hi-fi ».
 
 Cliquez sur **Vérifier**. Ce contrôle ne lance aucun morceau. En mode manuel il vérifie le client et le câble. En mode automatique il interroge aussi le lecteur. Saisissez votre clé dans le champ masqué puis cliquez sur **Démarrer DHRSS**. Le client officiel conserve la clé et sa session sur cet ordinateur.
 
