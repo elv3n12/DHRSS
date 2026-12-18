@@ -10,3 +10,7 @@
 - Sur Mac et Windows, conserver l’icône dans la session après fermeture des réglages. Proposer le démarrage à l’ouverture de session sur demande. Le moniteur affiche des données locales éphémères.
 - Sur NAS et Linux, préparer un dossier privé et isoler PipeWire. La configuration et le renouvellement du client ne nécessitent aucune modification du lecteur.
 - Réserver le premier guide aux utilisateurs de matériel hi-fi. Documenter séparément l’installation Linux, la compatibilité et le développement.
+
+## 18 décembre 2026 — Compilation de bureau
+
+- Isoler la commande d’installation des dépendances dans un bloc YAML pour que les deux-points de l’option pip soient transmis tels quels à la commande.
