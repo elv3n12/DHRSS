@@ -67,3 +67,9 @@
 
 - Use two blue peak meters and white dot-matrix readouts for the left and right channel. Distinguish silence from a missing stream. The meter uses only outgoing samples and the session log stays in memory.
 - Use the reference signal in the public screenshot and identify it in the log. Do not expose listening history or settings.
+
+## 2026-12-18 · Preferences redesigned for everyday use
+
+- Replace the visible Mac form with an AppKit window. Group related rows in a translucent graphite material, use native switches, a secure key field, system symbols and clear start and stop actions.
+- Keep the player name readable during playback. Stop the bridge before changing its settings. Keep the system menu, automatic selection and compatible profiles shared with Windows.
+- On Windows use rounded controls, blue switches and keyboard navigation. Test native Mac interaction and window reopening in the packaged app. Windows audio still needs a listening test on a PC.

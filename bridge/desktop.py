@@ -135,6 +135,9 @@ def perform(options, key, check, events, stop, folder, meter, legacy=""):
 class Window:
     def __init__(self, root, folder):
         self.root, self.folder = root, folder
+        self.native = None
+        if not WINDOWS and "--self-test" not in sys.argv:
+            root.withdraw()
         self.events = queue.Queue()
         self.meter = Meter()
         self.monitor = None
@@ -180,28 +183,6 @@ class Window:
         guide = ttk.Button(header, text="Setup guide ↗", command=lambda: webbrowser.open(GUIDE),
                            style="More.TButton")
         guide.pack(side="right")
-        if not WINDOWS:
-            self.tinted = False
-
-            def material(event=None):
-                if (event and event.widget is not root) or self.tinted or not root.winfo_ismapped():
-                    return
-                kit = self.tray.kit
-                self.tinted = True
-                # Tint only the header. Fields and labels remain at full contrast.
-                with contextlib.suppress(AttributeError, tk.TclError):
-                    if kit.NSWorkspace.sharedWorkspace().accessibilityDisplayShouldReduceTransparency():
-                        return
-                    for panel in kit.NSApp.windows():
-                        if panel.title() == root.title():
-                            root.wm_attributes("-transparent", True)
-                            panel.setOpaque_(False)
-                            panel.setBackgroundColor_(kit.NSColor.windowBackgroundColor().colorWithAlphaComponent_(0.91))
-                            for surface in (root, header, title):
-                                surface.configure(bg="systemTransparent")
-                            break
-            root.bind("<Map>", material, add="+")
-            root.after_idle(material)
         ttk.Separator(root).grid(row=1, sticky="ew")
         box = tk.Frame(root, bg=BG, padx=24, pady=9)
         box.grid(row=2)
@@ -315,6 +296,14 @@ class Window:
         if self.background:
             root.withdraw()
         self.selected()
+        if WINDOWS:
+            from windows_style import apply
+            apply(self)
+        elif "--self-test" not in sys.argv:
+            from mac_preferences import Preferences
+            self.native = Preferences(self)
+            if not self.background:
+                self.native.show()
         if not saved and "--self-test" not in sys.argv:
             root.after(350, self.scan)
 
@@ -502,7 +491,11 @@ class Window:
         title = "Import Soloist for Windows x64" if WINDOWS else "Import Soloist for Linux ARM64"
         path = filedialog.askopenfilename(parent=self.root, title=title,
                                           filetypes=[("Soloist", ("*.zip", "*.exe") if WINDOWS else "*.tar.gz")])
-        if not path:
+        if path:
+            self.import_file(path)
+
+    def import_file(self, path):
+        if self.active or self.pending or self.searching:
             return
         self.lock(True)
         self.play.configure(state="disabled")
@@ -588,7 +581,10 @@ class Window:
                     if not self.active and not (self.folder / "reglages.json").exists():
                         self.show()
                     else:
-                        self.toggle()
+                        if self.native:
+                            self.native.toggle()
+                        else:
+                            self.toggle()
                 elif value == 2:
                     self.show()
                 elif value == 3:
@@ -631,9 +627,14 @@ class Window:
                     self.status.set(STATUS.get(value, value).replace("DHRSS", self.name.get()))
             else:
                 self.status.set(value)
+        if self.native and self.native.window.isVisible():
+            self.native.refresh()
         self.root.after(120, self.poll)
 
     def show(self):
+        if self.native:
+            self.native.show()
+            return
         self.root.deiconify()
         self.tray.focus()
         self.root.lift()
@@ -753,6 +754,38 @@ if __name__ == "__main__":
             root.update()
             if not root.winfo_viewable():
                 raise RuntimeError("Preferences failed to open")
+            if not WINDOWS:
+                from mac_preferences import Preferences
+                root.withdraw()
+                window.ip.set("192.168.10.55")
+                simulate("pioneer")
+                native = window.native = Preferences(window)
+                window.show()
+                root.update()
+                if not native.window.isVisible() or native.covers.isHidden() or not native.profile.isHidden():
+                    raise RuntimeError("Unexpected native controls")
+                native.autoplay.setState_(0)
+                native.set_options()
+                native.refresh()
+                if not native.covers.isHidden():
+                    raise RuntimeError("Unexpected artwork switch")
+                native.advanced.performClick_(None)
+                if native.profile.isHidden() or len(native.profile.itemTitles()) != 5:
+                    raise RuntimeError("Missing Mac profiles")
+                native.profile.selectItemWithTitle_(LABELS["continu"])
+                native.set_profile()
+                if window.choice().mode(window.detected) != "continu":
+                    raise RuntimeError("Mac profile did not propagate")
+                native.key.setStringValue_("temporary")
+                native.window.performClose_(None)
+                root.update()
+                if native.key.stringValue():
+                    raise RuntimeError("Key was not cleared on close")
+                window.tray.choose(2)
+                window.poll()
+                if not native.window.isVisible():
+                    raise RuntimeError("Native preferences did not reopen")
+                native.window.close()
             window.close()
     else:
         Window(root, home())

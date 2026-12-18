@@ -13,8 +13,9 @@ stream at 24-bit / 44.1 kHz. Keep the computer awake while listening.
    stereo, 24-bit, 44,100 Hz. Keep your speakers as the default output.
 
 2. Open DHRSS on Mac or DHRSS.exe on Windows. Allow local network access.
-   Choose your Network player. Click Scan again or type the player's local
-   IPv4 address if it is missing. Set Bridge name in Spotify, e.g. Living Room.
+   Choose your Network player. If it is missing, use the refresh arrow or
+   Enter IP address on Mac. On Windows, scan again or type its address.
+   Set Bridge name in Spotify, e.g. Living Room.
 
 3. Click Get key and paste your own Spotify Soloist Key into the masked
    field. Keep it private. Click Start bridge. DHRSS downloads Soloist

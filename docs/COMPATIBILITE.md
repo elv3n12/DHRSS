@@ -1,6 +1,6 @@
 # Will DHRSS work with my player?
 
-[Back to setup](../README.md#quick-start) · [Report your results](https://github.com/elv3n12/DHRSS/issues/new)
+[Back to setup](../README.md#quick-start) · [Report your results](https://github.com/elv3n12/DHRSS/issues/new?template=player.yml)
 
 Start with **Music Server**, **DLNA** or **UPnP** in your player's input menu. DHRSS sends a **live stereo WAV stream at 24-bit / 44.1 kHz**. The player must accept audio with an unknown duration. A 24-bit DAC and support for local FLAC files alone cannot establish compatibility.
 
@@ -38,11 +38,11 @@ On Mac and Windows, DHRSS checks the selected player's controls, its advertised 
 - **Standard UPnP** requires a MediaRenderer that advertises WAV and responds to standard [AVTransport](https://upnp.org/specs/av/UPnP-av-AVTransport-v1-Service.pdf) commands. Automatic playback waits for an idle player with an empty queue. Pausing releases the player. The display may keep the first song's details. DHRSS cannot tell which physical input is active.
 - **Pioneer N-50AE** adds checks for the model, Network input and network service. DHRSS releases the player after seven seconds of pause. Updating artwork and titles may reopen the stream between tracks. Turn off **Update cover art and track info** to keep the stream open and retain the first artwork.
 
-Open **Advanced settings** to override the profile when more than one playback method is available. Choose **Automatic (recommended)** to restore the playback checkboxes. If an expected profile is missing, turn on the player and click **Scan again**.
+Open **Advanced settings** to override the profile when more than one playback method is available. Choose **Automatic (recommended)** to restore the playback switches. If an expected profile is missing, turn on the player and click the refresh arrow on Mac or **Scan again** on Windows.
 
 ## Share a test result
 
-[Open an issue](https://github.com/elv3n12/DHRSS/issues/new) with the manufacturer, model, firmware, DHRSS version, host operating system and playback method. Tell us whether you heard music and whether the title and cover changed. Report Spotify's quality and the player's displayed format separately.
+[Open an issue](https://github.com/elv3n12/DHRSS/issues/new?template=player.yml) with the manufacturer, model, firmware, DHRSS version, host operating system and playback method. Tell us whether you heard music and whether the title and cover changed. Report Spotify's quality and the player's displayed format separately.
 
 Keep keys, sessions, IP addresses, hardware identifiers, installed files and raw logs private.
 
