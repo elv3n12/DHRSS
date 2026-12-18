@@ -133,8 +133,9 @@ def perform(options, key, check, events, stop, folder, meter, legacy=""):
 
 
 class Window:
-    def __init__(self, root, folder):
+    def __init__(self, root, folder, run_service=perform):
         self.root, self.folder = root, folder
+        self.run_service = run_service
         self.native = None
         if not WINDOWS and "--self-test" not in sys.argv:
             root.withdraw()
@@ -572,15 +573,33 @@ class Window:
         key = "" if check else self.key.get().strip()
         if not check:
             self.key.set("")
-        threading.Thread(target=perform, args=(options, key, check, self.events, self.stop, self.folder, self.meter, self.legacy)).start()
+        threading.Thread(target=self.run_service, args=(
+            options, key, check, self.events, self.stop, self.folder, self.meter, self.legacy)).start()
 
     def poll(self):
+        # A failed command must not detach the service and menu event pump.
+        running = True
+        try:
+            running = self.process_events()
+        finally:
+            if running:
+                visible = self.native and self.native.window.isVisible()
+                self.root.after(40 if visible else 120, self.poll)
+
+    def process_events(self):
         while not self.events.empty():
             kind, value = self.events.get()
             if kind == "players":
                 self.found(value)
             elif kind == "detected":
                 self.detected_player(*value)
+            elif kind == "preferences":
+                if self.native and not self.closing:
+                    try:
+                        value()
+                    except Exception:
+                        # Keep processing, including pending stop and close requests.
+                        self.status.set("Could not apply that change. Check your settings and try again.")
             elif kind == "action":
                 if self.closing:
                     continue
@@ -613,12 +632,12 @@ class Window:
                 elif value == 6:
                     self.close()
                     if not self.active:
-                        return
+                        return False
             elif kind == "done":
                 if self.closing:
                     self.tray.close()
                     self.root.destroy()
-                    return
+                    return False
                 self.lock(False)
                 self.buttons()
             elif kind == "state":
@@ -634,7 +653,7 @@ class Window:
                 self.status.set(value)
         if self.native and self.native.window.isVisible():
             self.native.refresh()
-        self.root.after(120, self.poll)
+        return True
 
     def show(self):
         if self.native:
@@ -674,7 +693,12 @@ if __name__ == "__main__":
                     if not (mac_engine.TOOLS / filename).is_file():
                         raise RuntimeError("Missing engine component.")
         with tempfile.TemporaryDirectory() as test:
-            window = Window(root, Path(test))
+            launches = queue.Queue()
+
+            def fake_service(options, *_):
+                launches.put(options["name"])
+
+            window = Window(root, Path(test), run_service=fake_service)
             root.update()
             def simulate(family):
                 root.after_cancel(window.debounce)
@@ -711,7 +735,7 @@ if __name__ == "__main__":
             if window.service_on or not window.stop.is_set() or window.tray.active:
                 raise RuntimeError("Service stop failed")
             window.events.put(("done", None))
-            window.poll()
+            window.process_events()
             if window.switch_value.get() or window.play.instate(["disabled"]):
                 raise RuntimeError("Service control did not reset")
             window.start(True)
@@ -766,13 +790,13 @@ if __name__ == "__main__":
             root.withdraw()
             root.update()
             window.tray.choose(3)
-            window.poll()
+            window.process_events()
             root.update()
             if not window.monitor.window.winfo_viewable():
                 raise RuntimeError("Monitor failed")
             window.monitor.hide()
             window.tray.choose(2)
-            window.poll()
+            window.process_events()
             root.update()
             if not root.winfo_viewable():
                 raise RuntimeError("Preferences failed to open")
@@ -786,35 +810,61 @@ if __name__ == "__main__":
                 root.update()
                 if not native.window.isVisible() or native.covers.isHidden() or not native.profile.isHidden():
                     raise RuntimeError("Unexpected native controls")
-                window.lock(True, service=True)
-                native.refresh()
+                # Exercise the actual AppKit field editor during the Tk event
+                # loop. Calling StringVar.set directly bypasses the deadlock.
+                import AppKit
+                native.name.selectText_(None)
+
+                def type_and_start(timer):
+                    editor = native.name.currentEditor()
+                    for character in "Séjour 2":
+                        editor.insertText_replacementRange_(character, editor.selectedRange())
+                    native.play.performClick_(None)
+
+                timer = AppKit.NSTimer.scheduledTimerWithTimeInterval_repeats_block_(
+                    0.05, False, type_and_start)
+                root.after(600, root.quit)
+                root.mainloop()
+                timer.invalidate()
+                window.process_events()
+                if (window.name.get() != "Séjour 2" or launches.get(timeout=2) != "Séjour 2"
+                        or not launches.empty()):
+                    raise RuntimeError("The edited device name did not reach service startup")
                 if not native.play.state() or native.service_text.stringValue() != "ON":
                     raise RuntimeError("Service switch not synchronized")
                 native.play.performClick_(None)
+                window.process_events()
                 root.update()
                 if window.service_on or native.play.state() or native.service_text.stringValue() != "OFF":
                     raise RuntimeError("Native service stop failed")
                 window.events.put(("done", None))
-                window.poll()
-                native.autoplay.setState_(0)
-                native.set_options()
-                native.refresh()
-                if not native.covers.isHidden():
-                    raise RuntimeError("Unexpected artwork switch")
+                window.process_events()
+                def failed_action():
+                    raise ValueError("Simulated unavailable control")
+
+                native.post(failed_action)
+                native.autoplay.performClick_(None)
+                window.process_events()
+                if not native.covers.isHidden() or "Could not apply" not in window.status.get():
+                    raise RuntimeError("Native controls did not recover from a failed action")
                 native.advanced.performClick_(None)
+                window.process_events()
                 if native.profile.isHidden() or len(native.profile.itemTitles()) != 5:
                     raise RuntimeError("Missing Mac profiles")
                 native.profile.selectItemWithTitle_(LABELS["continu"])
-                native.set_profile()
+                native.target.perform_(native.profile)
+                window.process_events()
                 if window.choice().mode(window.detected) != "continu":
                     raise RuntimeError("Mac profile did not propagate")
                 native.key.setStringValue_("temporary")
+                window.key.set("temporary")
                 native.window.performClose_(None)
                 root.update()
-                if native.key.stringValue():
+                window.process_events()
+                if native.key.stringValue() or window.key.get():
                     raise RuntimeError("Key was not cleared on close")
                 window.tray.choose(2)
-                window.poll()
+                window.process_events()
                 if not native.window.isVisible():
                     raise RuntimeError("Native preferences did not reopen")
                 native.window.close()

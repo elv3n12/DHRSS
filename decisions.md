@@ -111,3 +111,9 @@
 
 - [The 30-second WSL 2 test](https://github.com/elv3n12/DHRSS/actions/runs/50285678985) preserved all 1,323,000 reference frames with no padding or overflow. Document the boundary of this result and keep the experiment separate from beta 5.
 - Prioritize an optional WSL 2 route for systems that already have WSL 2. Require real Spotify pairing, local speaker isolation, DLNA playback and sleep recovery before offering this to listeners. Do not silently install WSL, change global networking or capture desktop audio.
+
+## 2026-12-18 · Mac preferences freeze
+
+- macOS hang reports and a reproduction with a temporary player identified a Tk lock re-entry while the native field editor was changing the Spotify device name. Send all native text, action and close notifications through the controller's existing event queue. Commit the latest edit before activation and keep the key out of queued messages.
+- Keep the interface responsive after a failed preference action. Ignore incompatible profile choices after a new discovery result. Preserve the existing saved settings and audio path.
+- Exercise the actual AppKit text editor inside the Tk event loop with an accented name and immediately activate a simulated service. Check the name received at startup, stop, recovery from an error, key clearing and reopening. Run the same check in the packaged app with a time limit.

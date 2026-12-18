@@ -38,21 +38,22 @@ class DHRSSSurface(A.NSVisualEffectView):
 
 
 class DHRSSActions(A.NSObject):
+    # AppKit can call us while Tcl_DoOneEvent holds Tk's non-recursive lock.
+    # Even StringVar.get(), set() and root.after() can deadlock here. Only touch
+    # native controls and post work to the same queue as the status bar menu.
     def perform_(self, sender):
-        self.panel.actions[sender.tag()]()
-        self.panel.refresh()
+        ui = self.panel
+        ui.post(ui.actions[sender.tag()])
 
     def controlTextDidChange_(self, notification):
         ui = self.panel
-        obj = notification.object()
-        if obj == ui.name:
-            ui.owner.name.set(str(obj.stringValue()))
-        elif obj == ui.address:
-            ui.owner.ip.set(str(obj.stringValue()))
+        if notification.object() in (ui.name, ui.address):
+            ui.post(ui.sync_text)
 
     def windowWillClose_(self, notification):
-        self.panel.key.setStringValue_("")
-        self.panel.owner.key.set("")
+        ui = self.panel
+        ui.key.setStringValue_("")
+        ui.post(ui.clear_key)
 
 
 class Preferences:
@@ -141,6 +142,26 @@ class Preferences:
         self.download = self.button("Get Soloist ↗", lambda: webbrowser.open(DOWNLOADS))
         self.refresh()
         win.center()
+
+    def post(self, callback):
+        self.owner.events.put(("preferences", callback))
+
+    def sync_text(self):
+        # Read the latest edit once back in the controller. A burst of changes
+        # only writes each distinct value once. Never queue the Soloist key.
+        o = self.owner
+        if o.active:
+            return
+        name = str(self.name.stringValue())
+        if o.name.get() != name:
+            o.name.set(name)
+        if self.editing_ip:
+            address = str(self.address.stringValue())
+            if o.ip.get() != address:
+                o.ip.set(address)
+
+    def clear_key(self):
+        self.owner.key.set("")
 
     def add(self, view):
         self.glass.addSubview_(view)
@@ -238,8 +259,11 @@ class Preferences:
         self.window.makeFirstResponder_(self.key)
 
     def set_profile(self):
-        self.owner.profile.set(str(self.profile.titleOfSelectedItem()))
-        self.owner.changed()
+        detected = self.owner.detected
+        selected = str(self.profile.titleOfSelectedItem())
+        if not self.owner.active and detected and selected in {LABELS[k] for k in detected.allowed}:
+            self.owner.profile.set(selected)
+            self.owner.changed()
 
     def set_options(self):
         self.owner.autoplay.set(bool(self.autoplay.state()))
@@ -248,13 +272,18 @@ class Preferences:
 
     def toggle(self):
         self.window.makeFirstResponder_(None)
-        if not self.owner.active:
-            self.owner.key.set(str(self.key.stringValue()))
-        self.owner.toggle()
-        self.play.setState_(int(self.owner.service_on))
-        if self.owner.active:
-            self.key.setStringValue_("")
-        self.owner.key.set("")
+        # Finalize the field editor even when activation follows the last
+        # keystroke immediately, including activation from the menu bar.
+        self.sync_text()
+        try:
+            if not self.owner.active:
+                self.owner.key.set(str(self.key.stringValue()))
+            self.owner.toggle()
+            self.play.setState_(int(self.owner.service_on))
+            if self.owner.active:
+                self.key.setStringValue_("")
+        finally:
+            self.clear_key()
 
     def choose(self):
         panel = A.NSOpenPanel.openPanel()
