@@ -1,0 +1,245 @@
+@font-face {
+  font-family: Manrope;
+  src: url("manrope.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --bg: #f5f8fc;
+  --text: #101725;
+  --soft: #505d70;
+  --blue: #0063d8;
+  --beam: #087afd;
+  --mist: #b6d9ff65;
+  --glass: #ffffffa6;
+  --edge: #fff;
+  --line: #19304e22;
+  --shadow: #0c427e14;
+  --flare: #2180ff30;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #080e19;
+    --text: #f5f8ff;
+    --soft: #b6c3d6;
+    --blue: #65b5ff;
+    --beam: #3a9dff;
+    --mist: #134a9047;
+    --glass: #2030479e;
+    --edge: #ffffff2b;
+    --line: #b1ccf329;
+    --shadow: #0003;
+    --flare: #087aff4d;
+  }
+}
+
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--bg);
+  color: var(--text);
+  font: 520 1rem/1.5 Manrope, -apple-system, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+}
+a:hover { color: var(--blue) }
+a:focus-visible { outline: 3px solid var(--blue); outline-offset: 5px }
+header, footer {
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  width: min(1120px, 90%);
+  font-size: .9rem;
+  font-weight: 650;
+}
+header { min-height: clamp(4rem, 9vh, 5rem); justify-content: space-between }
+.brand {
+  display: flex;
+  align-items: center;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -.05em;
+}
+.brand span {
+  margin-left: 1rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--line);
+  font-size: .8rem;
+  font-weight: 570;
+  color: var(--soft);
+  letter-spacing: -.01em;
+}
+nav { display: flex; gap: clamp(1rem, 3vw, 2rem) }
+nav a, footer a { min-height: 44px }
+i {
+  width: 1.95rem;
+  aspect-ratio: 1;
+  background: currentColor;
+  mask: var(--logo) center/contain no-repeat;
+  -webkit-mask: var(--logo) center/contain no-repeat;
+}
+.github { --logo: url("github-logo.svg"); width: 1.24rem }
+.mac { --logo: url("apple-logo.svg") }
+.windows { --logo: url("windows-logo.svg") }
+
+main {
+  text-align: center;
+  align-self: center;
+  padding-bottom: clamp(2.5rem, 7vh, 6rem);
+}
+.signal {
+  position: relative;
+  height: clamp(10rem, 28vh, 20rem);
+  display: grid;
+  place-items: center;
+}
+.signal::before {
+  content: "";
+  position: absolute;
+  inset: -20% 0;
+  background: radial-gradient(ellipse 52% 47% at center, var(--mist), transparent);
+}
+canvas { position: absolute; width: 100%; height: 100% }
+.icon {
+  height: 60%;
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: 25%;
+  border: 1px solid var(--edge);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  box-shadow: 0 2px 6px var(--shadow), 0 16px 38px var(--flare), inset 0 0 6px var(--edge);
+}
+.icon img { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+h1 {
+  margin: clamp(.8rem, 2.8vh, 2.5rem) 2vw 0;
+  font-weight: 780;
+  letter-spacing: -.052em;
+  word-spacing: .045em;
+  font-size: clamp(1.5rem, min(7.05vw, 8.6vh), 5rem);
+  line-height: 1.107;
+}
+h1 span { color: var(--blue) }
+.lead {
+  margin: clamp(.85rem, 2.35vh, 1.7rem) auto 0;
+  color: var(--soft);
+  max-width: min(90%, 32em);
+  font-size: clamp(1rem, 1.57vw, 1.29rem);
+  letter-spacing: -.022em;
+  text-wrap: balance;
+}
+.downloads {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin: clamp(1.55rem, 4.5vh, 3rem) auto 0;
+  width: min(35rem, 90%);
+}
+.downloads a {
+  justify-content: center;
+  flex: 1;
+  padding: .92rem .65rem;
+  text-align: left;
+  border-radius: 1.18rem;
+  font-size: 1.055rem;
+  font-weight: 750;
+  letter-spacing: -.026em;
+  line-height: 1.35;
+  gap: .82rem;
+  color: var(--text);
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  box-shadow: 0 0 0 1px var(--line), 0 6px 18px var(--shadow);
+}
+.downloads small {
+  display: block;
+  font-size: .77rem;
+  font-weight: 550;
+  margin-top: .13rem;
+  letter-spacing: 0;
+  color: var(--soft);
+}
+html:not(.pc) .mac, .pc .windows {
+  color: white;
+  background: linear-gradient(#086ada, #005ad0);
+  border-color: #0360ce;
+  box-shadow: inset 0 1px 0 #ffffff45, 0 6px 18px var(--flare);
+}
+html:not(.pc) .mac small, .pc .windows small { color: white }
+.downloads a:hover { filter: brightness(1.045) }
+@media (prefers-reduced-motion: no-preference) {
+  .downloads a { transition: transform .18s ease, filter .18s ease }
+  .downloads a:hover { transform: translateY(-2px) }
+  .downloads a:active { transform: scale(.98) }
+}
+.requirements {
+  margin: 1.3rem auto 0;
+  width: 90%;
+  font-size: .86rem;
+  line-height: 1.6;
+  color: var(--soft);
+  text-wrap: balance;
+}
+.requirements a { display: inline; text-decoration: underline; text-underline-offset: .2em }
+footer {
+  color: var(--soft);
+  font-size: .8rem;
+  padding: .7rem 0;
+  border-top: 1px solid var(--line);
+}
+footer span { margin-right: auto; font-weight: 500 }
+
+@media (max-width: 46rem) {
+  .brand span { display: none }
+  footer { justify-content: center; gap: 1.5rem }
+  footer span { display: none }
+  .signal { height: clamp(8rem, 24vh, 13rem) }
+  .icon { height: 55% }
+  h1 { font-size: max(1.4rem, 7.35vw) }
+  .lead { max-width: min(88%, 25em) }
+}
+@media (max-width: 39rem) {
+  .downloads { flex-direction: column; gap: .78rem; width: min(19.5rem, 88%) }
+  .downloads a { justify-content: start; padding: .75rem 1rem .75rem 10% }
+  .downloads i { width: 1.7rem }
+  .requirements { max-width: 24em; font-size: .79rem }
+  header { gap: .4rem; font-size: .82rem }
+  footer { font-size: .77rem; gap: .95rem }
+}
+@media (min-width: 46rem) and (max-height: 890px) {
+  .signal { height: 25vh }
+  main { padding-bottom: 4vh }
+}
+@media (max-height: 730px) {
+  .signal { height: 22vh }
+  main { padding-bottom: 1.5rem }
+  h1 { margin-top: 1rem }
+  .downloads { margin-top: 1.3rem }
+  .requirements { margin-top: .95rem }
+}
+@media (max-width: 39rem) and (max-height: 610px) {
+  header { min-height: 3.2rem }
+  .signal { height: 19vh }
+  .lead { font-size: .9rem; margin-top: .55rem }
+  .downloads { margin-top: .95rem }
+  .downloads a { padding-block: .62rem }
+  main { padding-bottom: .35rem }
+  footer { padding-block: .2rem }
+}
+@media (forced-colors: active) {
+  .downloads a { border: 1px solid ButtonText }
+}

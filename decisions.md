@@ -78,3 +78,9 @@
 
 - Collect successful and failed listening tests in one short, public GitHub form. Ask for the host, actual sound and playback method. Distinguish the quality shown by Spotify from the format reported by the receiver.
 - Ask listeners to keep credentials, raw logs, addresses and device identifiers private. Avoid claiming support based only on discovery.
+
+## 2026-12-18 · DHRSS download page
+
+- Publish one English page at https://elv3n12.github.io/DHRSS/ with a direct Mac and Windows download. Prioritize the visitor's desktop platform while keeping both links available without JavaScript. Link to the Synology guide and list Premium and Soloist requirements.
+- Express the benefit without promising universal DLNA compatibility. Use the blue waveform icon, a ribbon of dots, local fonts and a light or dark interface based on system preference. Do not collect visitor or listening data in the app page.
+- Deploy only site/ from main via GitHub Pages. Keep all personal configuration, build artifacts and local setup files outside that directory.
