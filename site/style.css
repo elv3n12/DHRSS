@@ -84,6 +84,7 @@ header { min-height: clamp(4rem, 9vh, 5rem); justify-content: space-between }
 }
 nav { display: flex; gap: clamp(1rem, 3vw, 2rem) }
 nav a, footer a { min-height: 44px }
+nav a:hover, footer a:hover { text-decoration: underline; text-underline-offset: .24em }
 i {
   width: 1.95rem;
   aspect-ratio: 1;
@@ -98,13 +99,14 @@ i {
 main {
   text-align: center;
   align-self: center;
-  padding-bottom: clamp(2.5rem, 7vh, 6rem);
+  padding-bottom: clamp(2rem, 4.5vh, 5rem);
 }
 .signal {
   position: relative;
   height: clamp(10rem, 28vh, 20rem);
   display: grid;
   place-items: center;
+  pointer-events: none;
 }
 .signal::before {
   content: "";
@@ -142,6 +144,7 @@ h1 span { color: var(--blue) }
   letter-spacing: -.022em;
   text-wrap: balance;
 }
+.lead span { display: block }
 .downloads {
   display: flex;
   justify-content: center;
@@ -187,15 +190,18 @@ html:not(.pc) .mac small, .pc .windows small { color: white }
   .downloads a:active { transform: scale(.98) }
 }
 .requirements {
-  margin: 1.3rem auto 0;
+  margin: 1.15rem auto 0;
   width: 90%;
   font-size: .86rem;
   line-height: 1.6;
   color: var(--soft);
   text-wrap: balance;
 }
-.requirements a { display: inline; text-decoration: underline; text-underline-offset: .2em }
+.requirements p { margin: 0 }
+.requirements a { display: inline; color: var(--blue); text-decoration: underline; text-underline-offset: .2em }
+.requirements a:hover { text-decoration-thickness: 2px }
 footer {
+  flex-wrap: wrap;
   color: var(--soft);
   font-size: .8rem;
   padding: .7rem 0;
@@ -205,7 +211,7 @@ footer span { margin-right: auto; font-weight: 500 }
 
 @media (max-width: 46rem) {
   .brand span { display: none }
-  footer { justify-content: center; gap: 1.5rem }
+  footer { justify-content: center; gap: 0 1.5rem }
   footer span { display: none }
   .signal { height: clamp(8rem, 24vh, 13rem) }
   .icon { height: 55% }
@@ -218,11 +224,12 @@ footer span { margin-right: auto; font-weight: 500 }
   .downloads i { width: 1.7rem }
   .requirements { max-width: 24em; font-size: .79rem }
   header { gap: .4rem; font-size: .82rem }
-  footer { font-size: .77rem; gap: .95rem }
+  footer { font-size: .77rem; gap: 0 .85rem; width: 94% }
+  main { padding-bottom: 3vh }
 }
 @media (min-width: 46rem) and (max-height: 890px) {
-  .signal { height: 25vh }
-  main { padding-bottom: 4vh }
+  .signal { height: 24vh }
+  main { padding-bottom: 3vh }
 }
 @media (max-height: 730px) {
   .signal { height: 22vh }
@@ -231,15 +238,32 @@ footer span { margin-right: auto; font-weight: 500 }
   .downloads { margin-top: 1.3rem }
   .requirements { margin-top: .95rem }
 }
-@media (max-width: 39rem) and (max-height: 610px) {
+@media (max-width: 39rem) and (max-height: 730px) {
   header { min-height: 3.2rem }
-  .signal { height: 19vh }
-  .lead { font-size: .9rem; margin-top: .55rem }
+  .signal { height: 18vh }
+  .lead { margin-top: .55rem }
   .downloads { margin-top: .95rem }
   .downloads a { padding-block: .62rem }
-  main { padding-bottom: .35rem }
+  .requirements { margin-top: .55rem }
+  main { padding-bottom: .8rem }
   footer { padding-block: .2rem }
+}
+@media (max-width: 39rem) and (max-height: 610px) {
+  .signal { height: 16vh }
+  h1 { margin-top: .35rem }
+  .lead { font-size: .9rem }
+  .requirements { line-height: 1.4 }
+  main { padding-bottom: .4rem }
+  footer a { min-height: 36px }
+}
+@media (max-width: 22rem) {
+  footer { gap: 0 .64rem; font-size: .72rem }
 }
 @media (forced-colors: active) {
   .downloads a { border: 1px solid ButtonText }
+  a:focus-visible { outline-color: Highlight }
+  i { display: none }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .icon { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--bg) }
 }

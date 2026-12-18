@@ -123,3 +123,8 @@
 - Use VERSION for the desktop menu, Mac bundle metadata and every download. Make it easy for a listener to identify the installed release when reporting a problem.
 - Align the English README, Mac and Windows quick start, Synology and Linux instructions, technical guide and compatibility notes with beta 6. Explain how to recover from a frozen older version and rename the Spotify device while the service is off. Keep the unshipped WSL 2 experiment distinct from the VB-CABLE requirement.
 - Add an offline check for download URLs, setup labels, the displayed version and local links. Run it in both desktop packaging and Pages workflows. Require the three public archives and checksums to be reachable before a new landing page goes live.
+
+## 2026-12-18 · Help owners check an older DLNA player
+
+- Explain the missing Lossless option and live WAV requirement next to the Mac and Windows downloads. Keep the tested Pioneer model, compatibility guide, Synology setup and player report form easy to find. Separate the tested hardware from the call for new testers.
+- Provide a social preview image, release metadata and keyboard-visible links. Keep assets local, retain platform-specific buttons and avoid tracking. Use the project page and release notes for public announcements.

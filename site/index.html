@@ -5,15 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>DHRSS | Stream Spotify Lossless to your DLNA music player</title>
-  <meta name="description" content="Keep your hi-fi and stream Spotify Lossless over DLNA with a free app for Mac and Windows. Tested on the Pioneer N-50AE. No firmware changes.">
+  <meta name="description" content="No Lossless option on your streamer? DHRSS sends Spotify music from your Mac or PC to compatible DLNA players. Free beta tested on a Pioneer N-50AE.">
   <link rel="canonical" href="https://elv3n12.github.io/DHRSS/">
   <meta property="og:url" content="https://elv3n12.github.io/DHRSS/">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DHRSS">
   <meta property="og:title" content="DHRSS | Stream Spotify Lossless to your DLNA music player">
-  <meta property="og:description" content="Keep your hi-fi. Play music from Spotify over your home network with a free Mac or Windows app.">
-  <meta property="og:image" content="https://elv3n12.github.io/DHRSS/icon.png">
-  <meta property="og:image:alt" content="DHRSS blue waveform app icon">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:description" content="Keep your hi-fi and its firmware. Stream from a Mac or PC to a compatible DLNA player with DHRSS, a free, independent app.">
+  <meta property="og:image" content="https://elv3n12.github.io/DHRSS/share.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="DHRSS. Stream Spotify Lossless to your DLNA music player.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
@@ -28,6 +32,8 @@
   "url": "https://elv3n12.github.io/DHRSS/",
   "image": "https://elv3n12.github.io/DHRSS/icon.png",
   "applicationCategory": "MultimediaApplication",
+  "softwareVersion": "0.1.0-beta.6",
+  "isAccessibleForFree": true,
   "operatingSystem": [
     "macOS",
     "Windows",
@@ -40,7 +46,7 @@
     "priceCurrency": "USD"
   },
   "license": "https://github.com/elv3n12/DHRSS/blob/main/LICENSE",
-  "softwareRequirements": "Spotify Premium, personal Spotify Soloist Key and a DLNA player that supports live stereo WAV at 24-bit / 44.1 kHz. Windows requires VB-CABLE."
+  "softwareRequirements": "Spotify Premium, a personal Spotify Soloist Key and a DLNA player that accepts a live 24-bit / 44.1 kHz stereo WAV stream of unknown duration. Mac requires Apple silicon. Windows requires x64 and VB-CABLE."
 }
   </script>
 </head>
@@ -58,22 +64,26 @@
       <div class="icon"><img src="icon.png" alt="" width="512" height="512" fetchpriority="high"></div>
     </div>
     <h1>Stream <span>Spotify Lossless</span><br> to your DLNA music player.</h1>
-    <p class="lead">Choose DHRSS in Spotify and let your computer send music to your hi-fi over your home network.</p>
+    <p class="lead"><span>No Lossless option in Spotify Connect?</span> Choose DHRSS to send music from your Mac or PC to your hi-fi.</p>
     <div class="downloads">
-      <a class="mac" href="https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.5/DHRSS-macOS-Apple-Silicon.zip">
+      <a class="mac" href="https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.6/DHRSS-macOS-Apple-Silicon.zip">
         <i aria-hidden="true"></i>
         <span>Download for Mac<small>Apple silicon</small></span>
       </a>
-      <a class="windows" href="https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.5/DHRSS-Windows-x64.zip">
+      <a class="windows" href="https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.6/DHRSS-Windows-x64.zip">
         <i aria-hidden="true"></i>
         <span>Download for Windows<small>x64 · Requires VB-CABLE</small></span>
       </a>
     </div>
-    <p class="requirements">Free beta. Requires Spotify Premium and your own <a href="https://developer.spotify.com/dashboard/soloist">Spotify Soloist Key</a>.</p>
+    <div class="requirements">
+      <p>Free beta. Requires Spotify Premium and your own <a href="https://developer.spotify.com/dashboard/soloist">Spotify Soloist Key</a>.</p>
+      <p>Your player must support live 24-bit / 44.1 kHz stereo WAV.</p>
+    </div>
   </main>
   <footer>
-    <span>Independent open-source project</span>
-    <a href="https://github.com/elv3n12/DHRSS/blob/main/docs/COMPATIBILITE.md">Player compatibility</a>
+    <span>Tested on the Pioneer N-50AE</span>
+    <a href="https://github.com/elv3n12/DHRSS/blob/main/docs/COMPATIBILITE.md">Compatibility</a>
+    <a href="https://github.com/elv3n12/DHRSS/issues/new?template=player.yml">Share a test result</a>
     <a href="https://github.com/elv3n12/DHRSS/blob/main/docs/LINUX.md">Synology &amp; Linux</a>
   </footer>
 </body>
