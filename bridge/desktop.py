@@ -510,7 +510,7 @@ class Window:
             except ValueError as error:
                 self.events.put(("message", str(error)))
             except Exception:
-                self.events.put(("message", "Import failed. Choose an official Soloist download."))
+                self.events.put(("message", "Soloist setup failed. Check your connection and the official download."))
             finally:
                 self.events.put(("done", None))
 

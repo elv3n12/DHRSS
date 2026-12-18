@@ -47,3 +47,8 @@
 
 - Replace the green and ivory palette with neutral grays, a blue waveform app icon and blue level meters. Keep the monochrome menu bar icon.
 - Use native Aqua controls, system colors and a compact action row on Mac. Confine translucency to the header and respect Reduce Transparency. Keep the fields opaque and keep Windows controls legible with a solid background.
+
+## 2026-12-18 · Desktop update checks
+
+- Stage a replacement Mac engine and validate its PCM output before switching files or accepting a manual import. Include engine configuration and component hashes in the cache version. An interrupted replacement triggers a rebuild.
+- Test the Windows client download, executable signature and required options on the Windows runner using a disposable folder outside the distribution. No account or audio hardware is used.

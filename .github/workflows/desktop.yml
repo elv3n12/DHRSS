@@ -25,6 +25,19 @@ jobs:
         run: python -m unittest discover -s tests -p "test_desktop*.py"
         env:
           PYTHONPATH: bridge
+      - name: Verify the official Windows client in a temporary directory
+        if: runner.os == 'Windows'
+        env:
+          PYTHONPATH: bridge
+        shell: python
+        run: |
+          from pathlib import Path
+          from queue import Queue
+          from tempfile import TemporaryDirectory
+          from client_setup import prepare_client
+          with TemporaryDirectory() as tmp:
+              client = prepare_client(Path(tmp), True, Queue())
+              assert client.is_file()
       - name: Build and verify the desktop app
         run: python installer/build_desktop.py
       - uses: actions/upload-artifact@v4

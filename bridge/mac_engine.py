@@ -97,13 +97,23 @@ def prepare(archive, root, events, verify=False):
             "Choose the Soloist Linux ARM64 .tar.gz file.")
     engine = root / "moteur-mac"
     engine.mkdir(mode=0o700, exist_ok=True)
-    version = digest(archive) + "-" + digest(TOOLS / "guest-init.sh")
+    parts = [digest(archive), VFKIT_HASH, KERNEL_HASH]
+    parts.extend(digest(TOOLS / name) for name in ("guest-init.sh", "guest-dhcp.sh", "sink.conf", "arm64.json"))
+    version = hashlib.sha256("-".join(parts).encode()).hexdigest()
     marker = engine / "version"
-    if not marker.is_file() or marker.read_text() != version:
-        events.put(("message", "Downloading and verifying audio components…"))
-        build(archive, engine, root / "paquets")
-        check(engine)
-        marker.write_text(version)
+    files = ("Image", "vfkit", "ramdisk")
+    if not marker.is_file() or marker.read_text() != version or not all((engine / n).is_file() for n in files):
+        events.put(("message", "Preparing and testing the audio engine…"))
+        with (engine / "machine.lock").open("a") as lock, tempfile.TemporaryDirectory(dir=engine) as tmp:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            candidate = Path(tmp)
+            build(archive, candidate, root / "paquets")
+            check(candidate)
+            # A failed check keeps the working engine. A partial write forces a rebuild.
+            marker.unlink(missing_ok=True)
+            for name in files:
+                (candidate / name).replace(engine / name)
+            marker.write_text(version)
     elif verify:
         check(engine)
     return engine

@@ -62,6 +62,7 @@ def prepare_client(root, windows, events, legacy="", source=None):
     require(not target.is_symlink(), "Invalid Soloist file.")
     if source is None and target.is_file():
         return target
+    importing = source is not None
     previous = Path(legacy or "")
     if source is None and previous.is_absolute() and previous.name.lower().endswith(
             "soloist.exe" if windows else ".tar.gz") and previous.is_file():
@@ -86,5 +87,8 @@ def prepare_client(root, windows, events, legacy="", source=None):
             check = stage / "check"
             check.mkdir()
             require(unpack(candidate, check) == "arm64", "Choose the official Linux ARM64 archive.")
+            if importing:
+                from mac_engine import prepare
+                prepare(candidate, root, events, verify=True)
         candidate.replace(target)
     return target

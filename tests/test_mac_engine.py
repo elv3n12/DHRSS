@@ -79,6 +79,29 @@ class Engine(unittest.TestCase):
                 self.assertNotIn("setup-api-key", " ".join(cmd))
                 self.assertNotIn("microphone", " ".join(cmd))
 
+    @patch("mac_engine.check")
+    @patch("mac_engine.build")
+    def test_staged_engine_survives_failure_and_reuses_valid_version(self, build, check):
+        def fake(archive, dest, cache):
+            for name in ("Image", "vfkit", "ramdisk"):
+                (dest / name).write_bytes(archive.read_bytes())
+        build.side_effect = fake
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "test.tar.gz"
+            archive.write_bytes(b"working")
+            engine = mac_engine.prepare(archive, root, queue.Queue())
+            version = (engine / "version").read_text()
+            archive.write_bytes(b"broken")
+            check.side_effect = ValueError("PCM")
+            with self.assertRaises(ValueError):
+                mac_engine.prepare(archive, root, queue.Queue())
+            self.assertEqual((engine / "ramdisk").read_bytes(), b"working")
+            self.assertEqual((engine / "version").read_text(), version)
+            archive.write_bytes(b"working")
+            mac_engine.prepare(archive, root, queue.Queue())
+            self.assertEqual(build.call_count, 2)
+
     def test_invalid_key(self):
         with self.assertRaises(ValueError):
             mac_engine.VirtualAudio(Path(), Path(), queue.Queue(), "Salon", "a\nb", "192.168.10.10")
