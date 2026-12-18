@@ -1,0 +1,17 @@
+[Unit]
+Description=DLNA Hi-Res Streaming Server
+
+[Service]
+Type=forking
+WorkingDirectory=%h/DHRSS
+ExecStart=/usr/bin/python3 %h/DHRSS/service.py demarrer
+PIDFile=%h/DHRSS/service.pid
+ExecStop=/usr/bin/python3 %h/DHRSS/service.py arreter
+TimeoutStartSec=90
+TimeoutStopSec=45
+Restart=on-failure
+RestartSec=15
+UMask=0077
+
+[Install]
+WantedBy=default.target

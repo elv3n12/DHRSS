@@ -1,0 +1,109 @@
+"""Réglages et audio de bureau, sans pilote, clé ni périphérique physique."""
+import json
+from pathlib import Path
+import plistlib
+import queue
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+
+import desktop_audio as desktop
+import tray
+from playback_state import parse
+
+
+def devices(windows=False, rate=44100):
+    sd = Mock()
+    api = "Windows WASAPI" if windows else "Core Audio"
+    sd.query_hostapis.return_value = [dict(name=api, default_output_device=0)]
+    props = dict(max_input_channels=2, max_output_channels=2, hostapi=0, default_samplerate=rate)
+    names = (["CABLE Output (VB-Audio Virtual Cable)", "CABLE Input (VB-Audio Virtual Cable)"]
+             if windows else ["BlackHole 2ch"])
+    sd.query_devices.return_value = [dict(name=n, **props) for n in ["Default microphone"] + names]
+    return sd
+
+
+class Desktop(unittest.TestCase):
+    @patch("desktop_audio.WINDOWS", False)
+    def test_only_virtual_input(self):
+        sd = devices()
+        self.assertEqual(desktop.select_device(sd), (1, "BlackHole2ch_UID"))
+        sd.query_devices.return_value.pop()
+        with self.assertRaises(ValueError):
+            desktop.select_device(sd)
+        with self.assertRaises(ValueError):
+            desktop.select_device(devices(rate=48000))
+        sd = devices()
+        sd.query_hostapis.return_value[0]["default_output_device"] = 1
+        with self.assertRaises(ValueError):
+            desktop.select_device(sd)
+
+    @patch("desktop_audio.WINDOWS", True)
+    @patch("desktop_audio.powershell")
+    def test_windows_endpoint(self, shell):
+        shell.return_value = "{0.0.0.00000000}.{11111111-2222-3333-4444-555555555555}"
+        self.assertEqual(desktop.select_device(devices(True)), (1, shell.return_value))
+        shell.return_value = ""
+        with self.assertRaises(ValueError):
+            desktop.select_device(devices(True))
+
+    def test_pcm(self):
+        a = desktop.Audio(Path("soloist"), Path("."), queue.Queue())
+        a.output = Mock()
+        a.receive(bytes(24), 4, None, SimpleNamespace(input_overflow=False))
+        a.output.feed.assert_called_once_with(bytes(24))
+        a.receive(bytes(23), 4, None, SimpleNamespace(input_overflow=False))
+        self.assertTrue(a.failure.is_set())
+        self.assertEqual(a.output.feed.call_count, 1)
+        self.assertEqual(parse(a, json.dumps({"is_active": False})), ("idle", 0))
+
+    def test_menu(self):
+        messages = queue.Queue()
+        main = tray.Menu(messages)
+        main.choose(1)
+        self.assertEqual(messages.get_nowait(), ("action", 1))
+        self.assertEqual("Switch Bridge On", main.labels()[1])
+        main.active = True
+        self.assertEqual("Switch Bridge Off", main.labels()[1])
+
+    @patch("tray.WINDOWS", False)
+    @patch("tray.sys.frozen", True, create=True)
+    def test_login_opt_in_and_removal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "test.plist"
+            with patch.object(tray, "startup_file", return_value=path):
+                self.assertFalse(path.exists())
+                tray.login(True)
+                opts = plistlib.loads(path.read_bytes())
+                self.assertTrue(opts["RunAtLoad"])
+                self.assertEqual(opts["ProgramArguments"][-1], "--background")
+                tray.login(False)
+                self.assertFalse(path.exists())
+
+    def test_meter_after_http_write(self):
+        from monitor import Meter
+        meter = Meter()
+        block = bytes.fromhex("000080ffff7f") * 1024
+        meter.observe(block, SimpleNamespace(pending=bytes(26460), padded=42))
+        self.assertEqual(meter.sample(), (True, 1024, 100, 42, (8388608, 8388607)))
+        self.assertEqual(meter.sample()[-1], (0, 0))
+        meter.reset()
+        self.assertEqual(meter.sample()[1], 0)
+        for index in range(10):
+            meter.note(str(index))
+        self.assertEqual(len(meter.entries), 6)
+
+    def test_custom_name(self):
+        from upnp import bridge_name
+        from serveur_musique import description, browse
+        import xml.etree.ElementTree as ET
+        name = bridge_name("  Séjour & Hi-Fi  ")
+        self.assertEqual(ET.fromstring(description("uuid:test", name)).findtext(".//{*}friendlyName"),
+                         "Séjour & Hi-Fi")
+        track = browse(dict(BrowseFlag="BrowseDirectChildren", ObjectID="0"), "http://127.0.0.1/a",
+                       None, label=name)
+        self.assertEqual(ET.fromstring(track["Result"]).findtext(".//{*}title"), name+" - Direct 24 bits")
+        for invalid in ("", "a"*41, "é"*35, "a\nb", "-n"):
+            with self.assertRaises(ValueError):
+                bridge_name(invalid)

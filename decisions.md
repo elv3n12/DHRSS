@@ -1,0 +1,12 @@
+# Décisions du projet
+
+## 18 décembre 2026 — Première version publique de DHRSS
+
+- Publier sous licence MIT un projet gratuit sans plafond de durée. Le code du pont est indépendant des binaires, marques et licences de fournisseurs tiers.
+- Conserver le lecteur réseau et son firmware d’origine. Un relais personnel reçoit la musique avec le client officiel fourni séparément par chaque utilisateur.
+- Permettre le choix du nom dans Spotify et dans le catalogue musical. Utiliser DHRSS par défaut.
+- Proposer un catalogue manuel par défaut, un contrôle UPnP standard sur demande et un profil Pioneer N-50AE pour les fonctions propres à cet appareil. Ne commander ni alimentation, ni volume, ni sourdine.
+- Distinguer les tests d’écoute sur matériel, les vérifications sur machine virtuelle et les essais simulés. Séparer la qualité indiquée par Spotify du format PCM livré au lecteur.
+- Sur Mac et Windows, conserver l’icône dans la session après fermeture des réglages. Proposer le démarrage à l’ouverture de session sur demande. Le moniteur affiche des données locales éphémères.
+- Sur NAS et Linux, préparer un dossier privé et isoler PipeWire. La configuration et le renouvellement du client ne nécessitent aucune modification du lecteur.
+- Réserver le premier guide aux utilisateurs de matériel hi-fi. Documenter séparément l’installation Linux, la compatibilité et le développement.
