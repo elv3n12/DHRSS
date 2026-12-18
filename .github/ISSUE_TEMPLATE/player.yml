@@ -1,0 +1,65 @@
+name: Report a music player
+description: Help other listeners find out if their streamer or receiver works with DHRSS.
+title: "[Player] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Both working and unsuccessful setups help. This report is public.
+        Leave out keys, account details, addresses, serial numbers, private URLs and logs.
+  - type: input
+    id: model
+    attributes:
+      label: Manufacturer and model
+      placeholder: Pioneer N-50AE
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: DHRSS version and player firmware, if known
+  - type: dropdown
+    id: host
+    attributes:
+      label: Where did you run DHRSS?
+      options:
+        - Mac with Apple silicon
+        - Windows x64
+        - Synology NAS
+        - Linux or Raspberry Pi
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: sound
+    attributes:
+      label: Did you hear music?
+      options:
+        - Yes, including a change of track
+        - Yes, on a single track
+        - Intermittently
+        - No, the player appeared to be playing
+        - No, I could not start playback
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How did you start playback?
+      options:
+        - From Spotify
+        - From Music Server on my player
+        - I could not get that far
+  - type: input
+    id: source
+    attributes:
+      label: What quality did Spotify show for the bridge?
+  - type: input
+    id: output
+    attributes:
+      label: What audio format did your player display?
+  - type: textarea
+    id: result
+    attributes:
+      label: What worked or went wrong?
+      description: Include any input settings, the playback profile and whether song titles and artwork changed.
