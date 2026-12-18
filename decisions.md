@@ -90,3 +90,8 @@
 - Put **Activate Service** and its current ON or OFF state on one line in Preferences. Keep the menu in sync, including after a failed start. A setup check or an import leaves the service off.
 - Use **Device name in Spotify** and **service** throughout the desktop apps, command line and listening guides. Preserve saved device names, session data and audio routing.
 - Check the signed Windows client's available flags during the build without supplying credentials. Keep the dedicated Windows output for this release. A separate listening test is required before replacing it.
+
+## 2026-12-18 · Beta 5 downloads
+
+- Point the Mac and Windows links to the published beta 5 archives. Keep the Windows audio driver requirement visible before download. Include it in the site's structured data.
+- Use the app name in the repository description, download page and player feedback form.
