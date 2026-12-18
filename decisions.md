@@ -62,3 +62,8 @@
 
 - At the first launch after the Mac update the saved Pioneer temporarily fell back to Music Server. A later probe confirmed automatic playback was available.
 - Retry only a previously enabled automatic profile twice, waiting one and three seconds. Stop if the player identity changes. When the expected capabilities remain unavailable at background startup, show Preferences and keep the last working setup.
+
+## 2026-12-18 · Dot-matrix meters
+
+- Use two blue peak meters and white dot-matrix readouts for the left and right channel. Distinguish silence from a missing stream. The meter uses only outgoing samples and the session log stays in memory.
+- Use the reference signal in the public screenshot and identify it in the log. Do not expose listening history or settings.

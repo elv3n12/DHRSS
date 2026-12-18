@@ -100,6 +100,23 @@ class Desktop(unittest.TestCase):
             meter.note(str(index))
         self.assertEqual(len(meter.entries), 6)
 
+    def test_dot_meter_scale(self):
+        from monitor import peak_label
+        self.assertEqual(peak_label(False, 0), ("-", 0))
+        self.assertEqual(peak_label(True, 0), ("-∞", 0))
+        self.assertEqual(peak_label(True, 1), ("-138.5", 0))
+        self.assertEqual(peak_label(True, 1 << 22), ("-6.0", 32))
+        for value in (8388607, 8388608):
+            self.assertEqual(peak_label(True, value), ("0.0", 36))
+
+    @patch("monitor.time.monotonic", side_effect=[1.0, 3.0, 3.1])
+    def test_meter_discards_peaks_before_a_gap(self, clock):
+        from monitor import Meter
+        meter = Meter()
+        meter.observe(bytes.fromhex("000080ffff7f"), None)
+        meter.observe(bytes.fromhex("000000010000"), None)
+        self.assertEqual(meter.sample()[-1], (0, 1))
+
     def test_custom_name(self):
         from upnp import bridge_name
         from serveur_musique import description, browse
