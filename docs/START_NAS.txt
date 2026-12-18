@@ -2,9 +2,9 @@ DHRSS   /   Synology DSM and Linux setup kit
 
 Stream Spotify Lossless to your DLNA music player.
 
-This ZIP contains the installer, source files and guides for a terminal
-setup. Extract the entire folder on a Mac or Linux computer. Keep it
-together. You can use it directly without Git or a separate source download.
+This kit uses a terminal. On Synology, skip DSM Package Center. Extract
+the entire ZIP on a Mac or Linux computer. Keep the folder together.
+You can use it directly without Git or a separate source download.
 
 Before you start
 ----------------
@@ -32,7 +32,7 @@ Set up DHRSS
    IPv4 address. Try catalogue mode first. Setup downloads and verifies
    the Linux dependencies and creates a separate private DHRSS folder.
 
-3. Transfer that folder to your NAS before pairing. On the target computer,
+3. For a NAS, transfer the prepared folder before pairing. On the target,
    open the installed DHRSS folder and run python3 audio_engine.py.
    Look for PCM24 verified 11025 frames. This test runs locally.
 

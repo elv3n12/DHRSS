@@ -6,6 +6,8 @@ import sys
 
 WINDOWS = sys.platform == "win32"
 LABEL = "io.github.elv3n12.dhrss"
+ROOT = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
+VERSION = (ROOT / "VERSION").read_text(encoding="ascii").strip().replace("-beta.", " beta ")
 
 
 def startup_file():
@@ -49,7 +51,7 @@ class Menu:
 
     def labels(self):
         return [self.message[:65], "Activate Service  ·  " + ("ON" if self.active else "OFF"),
-                "Preferences…", "Live Monitor…", "Launch at Login", "About DHRSS", "Quit DHRSS"]
+                "Preferences…", "Live Monitor…", "Launch at Login", f"About DHRSS · {VERSION}", "Quit DHRSS"]
 
     def choose(self, index):
         self.events.put(("action", index))

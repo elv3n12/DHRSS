@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME = "DHRSS-Synology-Linux"
 # Pin every input. Never walk the working tree or collect an installed bridge.
 FILES = (
-    "LICENSE", "README.md", "docs/START_NAS.txt", "docs/LINUX.md",
+    "LICENSE", "VERSION", "README.md", "docs/START_NAS.txt", "docs/LINUX.md",
     "docs/COMPATIBILITE.md", "docs/DEVELOPPEMENT.md", "install.py",
     "installer/amd64.json", "installer/arm64.json", "installer/sink.conf",
     "installer/dhrss.service", "bridge/__init__.py",

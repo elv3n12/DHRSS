@@ -25,7 +25,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: site
+      - name: Verify release documentation and public downloads
+        run: |
+          python3 installer/check_release_docs.py
+          version="$(cat VERSION)"
+          for archive in DHRSS-macOS-Apple-Silicon.zip DHRSS-Windows-x64.zip DHRSS-Synology-Linux.zip SHA256SUMS; do
+            curl -qfsSIL --retry 2 --max-time 30 --proto '=https' --proto-redir '=https' -o /dev/null \
+              "https://github.com/elv3n12/DHRSS/releases/download/v$version/$archive"
+          done
       - name: Require a home page and reject symbolic links
         run: |
           test -s site/index.html

@@ -4,7 +4,7 @@
 
 Start with **Music Server**, **DLNA** or **UPnP** in your player's input menu. DHRSS sends a **live stereo WAV stream at 24-bit / 44.1 kHz**. The player must accept audio with an unknown duration. A 24-bit DAC and support for local FLAC files alone cannot establish compatibility.
 
-## Try your player
+## Try your player on Mac or Windows
 
 1. Start DHRSS with the player and computer on the same home network. Choose the player or enter its local IPv4 address. Leave the profile on automatic.
 2. On a receiver, leave **Start playback from Spotify** off for the first test. If the switch is missing, use the same manual procedure. Set **Activate Service** to **ON**.
@@ -25,7 +25,7 @@ DHRSS never sends power, volume or mute commands. Keep control of listening leve
 | Generic UPnP | A simulated player accepted WAV and x-wav over HTTP with AVTransport v2 and ConnectionManager v1. Tests covered a busy queue and releasing the player without a volume service. |
 | Linux audio engine | A private PipeWire test reproduced 11,025 reference stereo frames exactly on an Intel NAS and in an ARM64 Linux VM. We tested installation and Soloist replacement in a VM. A physical Raspberry Pi still needs testing. |
 | Synology DSM startup | We tested the prototype's startup task with the service running and stopped. These checks did not include rebooting the NAS. |
-| Windows x64 | Playback through VB-CABLE still needs a physical PC test. |
+| Windows x64 | The desktop app requires VB-CABLE. Playback on a physical PC still needs testing. A separate [WSL 2 experiment](https://github.com/elv3n12/DHRSS/blob/main/docs/WINDOWS-AUDIO.md) passed a 30-second synthetic audio test without Spotify or a player. |
 | Denon, Yamaha, Lumin and other brands | Hardware results welcome. Different models and firmware versions may behave differently. |
 
 The frame counter measures what DHRSS sent. It cannot measure what reached the DAC. DHRSS keeps the output rate at 44.1 kHz. Software volume, normalization, audio routing and player processing can change the samples. A successful internal reference test does not establish bit-perfect playback from Spotify to the DAC.
@@ -42,7 +42,7 @@ Open **Advanced settings** to override the profile when more than one playback m
 
 ## Share a test result
 
-[Open an issue](https://github.com/elv3n12/DHRSS/issues/new?template=player.yml) with the manufacturer, model, firmware, DHRSS version, host operating system and playback method. Tell us whether you heard music and whether the title and cover changed. Report Spotify's quality and the player's displayed format separately.
+[Open an issue](https://github.com/elv3n12/DHRSS/issues/new?template=player.yml) with the manufacturer, model, firmware, DHRSS version, host operating system and playback method. Find the version beside **About DHRSS** or in the ZIP's `VERSION` file. Tell us whether you heard music and whether the title and cover changed. Report Spotify's quality and the player's displayed format separately.
 
 Keep keys, sessions, IP addresses, hardware identifiers, installed files and raw logs private.
 

@@ -18,6 +18,7 @@ body:
     id: versions
     attributes:
       label: DHRSS version and player firmware, if known
+      description: Check About DHRSS in the waveform menu or the VERSION file in the ZIP.
   - type: dropdown
     id: host
     attributes:

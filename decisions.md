@@ -117,3 +117,9 @@
 - macOS hang reports and a reproduction with a temporary player identified a Tk lock re-entry while the native field editor was changing the Spotify device name. Send all native text, action and close notifications through the controller's existing event queue. Commit the latest edit before activation and keep the key out of queued messages.
 - Keep the interface responsive after a failed preference action. Ignore incompatible profile choices after a new discovery result. Preserve the existing saved settings and audio path.
 - Exercise the actual AppKit text editor inside the Tk event loop with an accented name and immediately activate a simulated service. Check the name received at startup, stop, recovery from an error, key clearing and reopening. Run the same check in the packaged app with a time limit.
+
+## 2026-12-18 · One version across the apps, guides and release archives
+
+- Use VERSION for the desktop menu, Mac bundle metadata and every download. Make it easy for a listener to identify the installed release when reporting a problem.
+- Align the English README, Mac and Windows quick start, Synology and Linux instructions, technical guide and compatibility notes with beta 6. Explain how to recover from a frozen older version and rename the Spotify device while the service is off. Keep the unshipped WSL 2 experiment distinct from the VB-CABLE requirement.
+- Add an offline check for download URLs, setup labels, the displayed version and local links. Run it in both desktop packaging and Pages workflows. Require the three public archives and checksums to be reachable before a new landing page goes live.

@@ -1,6 +1,6 @@
-# Windows audio without VB-CABLE
+# Windows audio experiment with WSL 2
 
-**Beta 5 still requires VB-CABLE on Windows x64.** This experiment is for contributors. Follow the [usual setup guide](../README.md#quick-start) to listen to music.
+**Beta 6 requires VB-CABLE on Windows x64.** The WSL 2 test is for contributors and runs separately from the desktop app. Follow the [usual setup guide](../README.md#quick-start) to listen to music.
 
 ## What we checked
 

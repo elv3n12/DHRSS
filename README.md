@@ -8,11 +8,11 @@ DHRSS adds a new destination to Spotify Connect. Pick a song on your phone. Spot
 
 ## Downloads
 
-**[Download for Mac](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.5/DHRSS-macOS-Apple-Silicon.zip)** · **[Download for Windows](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.5/DHRSS-Windows-x64.zip)** · **[Download for Synology & Linux](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.5/DHRSS-Synology-Linux.zip)**
+**[Download for Mac](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.6/DHRSS-macOS-Apple-Silicon.zip)** · **[Download for Windows](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.6/DHRSS-Windows-x64.zip)** · **[Download for Synology & Linux](https://github.com/elv3n12/DHRSS/releases/download/v0.1.0-beta.6/DHRSS-Synology-Linux.zip)**
 
-[Synology, Linux and Raspberry Pi setup guide](docs/LINUX.md) · Command-line kit for x64 and ARM64. DSM Package Center cannot install this ZIP.
+Open **START_HERE.txt** in your ZIP. On Mac and Windows, follow [Quick start](#quick-start). For a Synology NAS, Raspberry Pi or Linux computer, follow the [terminal setup guide](docs/LINUX.md). The x64 and ARM64 kit runs outside DSM Package Center.
 
-[Project website](https://elv3n12.github.io/DHRSS/) · [Beta 5 release notes and checksums](https://github.com/elv3n12/DHRSS/releases/tag/v0.1.0-beta.5) · [Build from source](docs/DEVELOPPEMENT.md)
+[Project website](https://elv3n12.github.io/DHRSS/) · [Beta 6 release notes and checksums](https://github.com/elv3n12/DHRSS/releases/tag/v0.1.0-beta.6) · [Build from source](docs/DEVELOPPEMENT.md)
 
 DHRSS is free and open source, with no daily listening limit. You need **Spotify Premium**, your own [Spotify Soloist Key](https://developer.spotify.com/dashboard/soloist) and a compatible player.
 
@@ -22,12 +22,12 @@ Look for **Music Server**, **UPnP** or **DLNA** on your player. It needs to play
 
 | Your player | How to start playback |
 | --- | --- |
-| Pioneer N-50AE | Select **Network** and leave the queue empty. On a new setup, DHRSS starts playback and updates the display automatically when it recognizes this model. |
+| Pioneer N-50AE | Select **Network** and leave the queue empty. On Mac and Windows, DHRSS enables automatic playback and display updates when it recognizes this model on first setup. |
 | Player that browses a music server | Open the live track on the player, then press play in Spotify. |
 | Receiver with UPnP playback controls | Try the live track first. If DHRSS detects the right controls and WAV support, you can enable automatic playback. This may switch the receiver away from another input, including TV. |
 | AirPlay, Bluetooth or Chromecast only | DHRSS requires a compatible DLNA or UPnP input. |
 
-We heard music and saw track information and cover art on a **Pioneer N-50AE** using a Mac and a Synology NAS. Generic UPnP control has been tested with a simulator. Windows audio and other player models still need hardware tests. [See the test results or report your model](docs/COMPATIBILITE.md).
+We heard music and saw track information and cover art on a **Pioneer N-50AE** using a Mac and a Synology NAS. Generic UPnP control has been tested with a simulator. Listening tests on a physical Windows PC and other player models are still pending. [See the test results or report your model](docs/COMPATIBILITE.md).
 
 ## Quick start
 
@@ -35,16 +35,16 @@ We heard music and saw track information and cover art on a **Pioneer N-50AE** u
 
 **Mac with Apple silicon** · Unzip the download and move DHRSS to Applications. The Mac app uses an isolated audio engine. It needs neither microphone permission nor BlackHole. Intel Macs are unsupported.
 
-**Windows x64** · Extract the entire ZIP and keep the folder together. Install [VB-CABLE](https://vb-audio.com/Cable/). In Windows sound settings, set both **CABLE Input** under Playback and **CABLE Output** under Recording to **stereo, 24-bit, 44,100 Hz**. Keep your usual speakers as the default output. Reserve this cable for DHRSS because other audio sent to it can reach your hi-fi. Windows may request input permission for the virtual cable. DHRSS refuses to use a physical microphone as a fallback.
+**Windows x64** · Extract the entire ZIP and keep the folder together. **Beta 6 requires [VB-CABLE](https://vb-audio.com/Cable/)**, even if you have WSL 2. Install the standard version. In Windows sound settings, set both **CABLE Input** under Playback and **CABLE Output** under Recording to **stereo, 24-bit, 44,100 Hz**. Keep your usual speakers as the default output. Reserve this cable for DHRSS because other audio sent to it can reach your hi-fi. Windows may request input permission for the virtual cable. DHRSS refuses to use a physical microphone as a fallback. Open `DHRSS.exe` inside the extracted DHRSS folder.
 
-This is a beta. The Mac build has no Apple notarization and the Windows app has no publisher signature. On Windows, open `DHRSS.exe` inside the extracted DHRSS folder. If your system blocks the app, keep its protections enabled. You can [build DHRSS locally](docs/DEVELOPPEMENT.md).
+This is a beta. The Mac build has no Apple notarization and the Windows app has no publisher signature. If your system blocks the app, keep its protections enabled. You can [build DHRSS locally](docs/DEVELOPPEMENT.md).
 
 ### 2. Connect your player
 
 1. Turn on the player. Open DHRSS on the same home network and allow local network access.
 2. Choose your **Network player**. DHRSS scans automatically. If yours is missing, click the refresh arrow on Mac or **Scan again** on Windows. You can also choose **Enter IP address…** on Mac or type the player's local IPv4 address in the Windows player box.
 3. Set **Device name in Spotify** to something recognizable, such as **Living Room**.
-4. Click **Get key** and follow [Spotify's instructions](https://developer.spotify.com/personal/documentation/soloist/concepts/authentication). Paste your key into the masked **Spotify Soloist Key** field. Keep it private.
+4. If your key is already **Saved**, skip to step 5. Otherwise, click **Get key** and follow [Spotify's instructions](https://developer.spotify.com/personal/documentation/soloist/concepts/authentication). Paste your key into the masked **Spotify Soloist Key** field. Keep it private.
 5. In **Preferences**, switch **Activate Service** to **ON**. On the first run, DHRSS downloads Soloist directly from Spotify if it has no local copy. The Mac app also downloads and checks its audio engine. Allow a little extra time.
 
 ### 3. Play a song
@@ -60,7 +60,7 @@ In Spotify, open the device list, select **Living Room** and press play. On Mac,
 
 ## Everyday use
 
-Click the waveform icon in the Mac menu bar or Windows notification area. Closing Preferences keeps the service running.
+Click the waveform icon in the Mac menu bar or Windows notification area. Closing Preferences leaves an active service running. Check the version next to **About DHRSS** in this menu or in the **VERSION** file in your ZIP.
 
 <p>
   <img src="docs/images/preferences.png" width="48%" alt="DHRSS preferences with a Pioneer N-50AE selected">
@@ -70,13 +70,15 @@ Click the waveform icon in the Mac menu bar or Windows notification area. Closin
 | Menu | What it does |
 | --- | --- |
 | **Activate Service** | **ON** starts the service with your saved settings. **OFF** stops it. |
-| **Preferences…** | Set **Activate Service** to **OFF**, change your player, name or playback options, then switch it back **ON**. |
+| **Preferences…** | Choose a player, name or playback options while the service is **OFF**. |
 | **Live Monitor…** | Shows left and right levels, frames sent, buffering, added silence and the six most recent messages. |
-| **Launch at Login** | Starts the service when you sign in. Off by default. |
-| **About DHRSS** | Opens this guide. |
+| **Launch at Login** | Starts DHRSS with your saved settings when you sign in. Optional and off by default. |
+| **About DHRSS · 0.1.0 beta 6** | Shows the installed version and opens this guide. |
 | **Quit DHRSS** | Stops the service and closes the app. |
 
-When **Spotify Soloist Key** shows **Saved**, the key field stays hidden. To replace it, set **Activate Service** to **OFF**, click **Change key**, enter the new key and switch the service back **ON**. Leave the field blank to keep your saved session.
+**Rename your device** · In **Preferences**, switch **Activate Service** to **OFF**, edit **Device name in Spotify**, then switch **Activate Service** back **ON**. On Mac you can turn it on immediately after typing. Select the new name in Spotify.
+
+**Replace your key** · With the service **OFF**, click **Change key**, enter the new key and turn the service back **ON**. Leave the field blank to keep the saved key.
 
 DHRSS chooses a profile and shows the controls your player supports. On the Pioneer N-50AE, **Update cover art and track info** can briefly interrupt the sound between tracks. Turn it off to keep the stream open and the first artwork on screen. Gapless playback is not guaranteed.
 
@@ -92,6 +94,12 @@ In **Advanced settings**, **Check setup** and **Import Soloist…** leave the se
 | The counter advances but the meters stay flat | Check the active Spotify device. On Windows, check VB-CABLE and input permissions. Keep the amplifier low while troubleshooting. |
 | The meters move but the hi-fi is silent | Check the amplifier input and try the live track in Music Server. The player may reject an open-ended WAV stream. |
 | Soloist expired or the download changed | [Import a fresh copy from Spotify](#update-soloist). |
+
+### An older Mac version froze while editing Preferences
+
+Beta 6 fixes a freeze when typing a device name or IP address on Mac. Pause Spotify and choose **Quit DHRSS**. If the menu is unresponsive, open [Activity Monitor](https://support.apple.com/guide/activity-monitor/quit-a-process-actmntr1002/mac), select **DHRSS**, click **Stop** and choose **Force Quit**. Unsaved edits may be lost.
+
+Replace DHRSS in **Applications** with the [new Mac download](#downloads). Keep your DHRSS data folder. Reopen the app, check the device name and set **Activate Service** to **ON**.
 
 ### First connection on Mac stays on “Connecting”
 

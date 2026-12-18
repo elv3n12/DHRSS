@@ -5,23 +5,25 @@ Stream Spotify Lossless to your DLNA music player.
 You need Spotify Premium and a player that accepts a live stereo WAV
 stream at 24-bit / 44.1 kHz. Keep the computer awake while listening.
 
-1. Unzip the entire download.
+1. Unzip the entire download. Quit any older copy before replacing it.
    Mac with Apple silicon  /  Move DHRSS to Applications. No audio driver
    or microphone access is needed.
-   Windows x64  /  Keep the folder intact. Install the standard VB-CABLE
+   Windows x64  /  Keep the folder intact. Beta 6 requires VB-CABLE
+   even if you have WSL 2. Install the standard version
    from https://vb-audio.com/Cable/ and set CABLE Input and CABLE Output to
    stereo, 24-bit, 44,100 Hz. Keep your speakers as the default output.
 
 2. Open DHRSS on Mac or DHRSS.exe on Windows. Allow local network access.
    Choose your Network player. If it is missing, use the refresh arrow or
    Enter IP address on Mac. On Windows, scan again or type its address.
-   Set Device name in Spotify, e.g. Living Room.
+   In Device name in Spotify, enter a name such as Living Room.
 
-3. Click Get key and paste your own Spotify Soloist Key into the masked
-   field. Keep it private. Switch Activate Service to ON. On first use,
-   DHRSS downloads Soloist from Spotify. Your Mac also prepares its audio
-   engine. If startup fails, the switch returns to OFF. Check the message,
-   correct the problem and switch it back ON.
+3. If your key is already saved, skip entry. Otherwise, click Get key and
+   paste your Spotify Soloist Key into the masked field. Keep it private.
+   Set Activate Service to ON. DHRSS downloads Soloist from Spotify on
+   first use. Your Mac also prepares its audio engine. If startup fails,
+   the switch returns to OFF. Check the message, correct the problem and
+   switch it back ON.
 
 4. Start with the amplifier volume low. If automatic playback is off or
    unavailable, open Music Server on the player, select Living Room and
@@ -32,8 +34,17 @@ stream at 24-bit / 44.1 kHz. Keep the computer awake while listening.
    On Mac, use Spotify on that Mac for the first connection. Choose Lossless
    for that device in Spotify's quality settings when available.
 
-Click the waveform icon to turn Activate Service ON or OFF, open Preferences
-or view Live Monitor. Turn the service OFF before using Change key.
+Click the waveform icon in the Mac menu bar or Windows notification area.
+Choose Launch at Login if you want DHRSS to start when you sign in.
+
+To rename the device, open Preferences, set Activate Service to OFF, edit
+Device name in Spotify and switch the service back ON. Select the new
+name in Spotify. Use Change key only to replace your saved key.
+
+If an older Mac app is frozen, pause Spotify. In Activity Monitor, select
+DHRSS and choose Force Quit. Replace the app in Applications, then reopen
+it. Keep your DHRSS data folder to preserve your settings and session.
+
 For pairing, Soloist updates and troubleshooting, see the full guide.
 https://github.com/elv3n12/DHRSS#readme
 

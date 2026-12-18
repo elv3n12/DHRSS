@@ -38,6 +38,7 @@ def main():
     command = [sys.executable, "-m", "PyInstaller", "--clean", "--noconfirm", "--windowed",
                "--onedir", "--paths", ROOT / "bridge", "--name", "DHRSS", "--specpath", "build", "--icon", icon,
                "--exclude-module", "audio_engine", "--exclude-module", "numpy"]
+    command.extend(["--add-data", f"{ROOT / 'VERSION'}:."])
     if MAC:
         command.extend(["--osx-bundle-identifier", "io.github.elv3n12.dhrss", "--paths", ROOT,
                         "--exclude-module", "sounddevice", "--exclude-module", "desktop_audio"])
@@ -49,6 +50,11 @@ def main():
     run(*command, ROOT / "bridge/desktop.py")
     app = OUT / ("DHRSS.app" if MAC else "DHRSS")
     if MAC:
+        version = (ROOT / "VERSION").read_text(encoding="ascii").strip()
+        release, _, beta = version.partition("-beta.")
+        plist = app / "Contents/Info.plist"
+        run("/usr/bin/plutil", "-replace", "CFBundleShortVersionString", "-string", release, plist)
+        run("/usr/bin/plutil", "-insert", "CFBundleVersion", "-string", beta or release, plist)
         for key, reason in {
             "NSLocalNetworkUsageDescription": "DHRSS discovers music players and sends music to your selected player on your local network.",
         }.items():
@@ -74,10 +80,11 @@ def main():
     if not MAC:
         shutil.copyfile(ROOT / "docs/PORTAUDIO.txt", notices / "PortAudio.txt")
     shutil.copyfile(ROOT / "docs/DEMARRAGE.txt", OUT / "START_HERE.txt")
+    shutil.copyfile(ROOT / "VERSION", OUT / "VERSION")
     if MAC:
         target = OUT / "DHRSS-macOS-Apple-Silicon.zip"
         run("/usr/bin/ditto", "-c", "-k", "--keepParent", app, target)
-        run("/usr/bin/zip", "-q", "-r", target.name, "Notices", "START_HERE.txt", cwd_override=OUT)
+        run("/usr/bin/zip", "-q", "-r", target.name, "Notices", "START_HERE.txt", "VERSION", cwd_override=OUT)
     else:
         target = OUT / "DHRSS-Windows-x64.zip"
         with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -86,6 +93,7 @@ def main():
                     if path.is_file():
                         archive.write(path, path.relative_to(OUT))
             archive.write(OUT / "START_HERE.txt", "START_HERE.txt")
+            archive.write(OUT / "VERSION", "VERSION")
     with zipfile.ZipFile(target) as archive:
         if archive.testzip() or any(Path(k).name.lower() in ("soloist", "soloist.exe") for k in archive.namelist()):
             sys.exit("Distribution inattendue.")
