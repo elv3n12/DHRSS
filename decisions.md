@@ -106,3 +106,8 @@
 
 - The [first WSL 2 run](https://github.com/elv3n12/DHRSS/actions/runs/50285335068) preserved all 11,025 synthetic stereo frames. Extend the test to a pair of different 30-second reference signals with active low bits.
 - Drain the desktop buffer at the WAV server's packet rate after a 250 ms prefill. Fail on missing samples, inserted silence, extra signal, buffer overflow or a mismatched byte. Keep all test samples in the temporary environment.
+
+## 2026-12-18 · Windows driver investigation
+
+- [The 30-second WSL 2 test](https://github.com/elv3n12/DHRSS/actions/runs/50285678985) preserved all 1,323,000 reference frames with no padding or overflow. Document the boundary of this result and keep the experiment separate from beta 5.
+- Prioritize an optional WSL 2 route for systems that already have WSL 2. Require real Spotify pairing, local speaker isolation, DLNA playback and sleep recovery before offering this to listeners. Do not silently install WSL, change global networking or capture desktop audio.
