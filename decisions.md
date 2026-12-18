@@ -101,3 +101,8 @@
 - Keep the experiment outside the downloadable apps. Use a disposable Windows runner, an Ubuntu Base image verified by SHA-256 and the same pinned Debian audio packages as the Linux kit.
 - Send only the synthetic stereo reference over the binary stdout pipe. Check every sample, channel order, frame alignment and the Windows DHRSS buffer. Reject a one-bit error, incomplete data or extra audio.
 - Do not load Spotify, use credentials, open a microphone or modify the listener's sound settings. A successful signal test would still leave pairing and real playback unverified.
+
+## 2026-12-18 · Check thirty seconds of PCM through the live Windows buffer
+
+- The [first WSL 2 run](https://github.com/elv3n12/DHRSS/actions/runs/50285335068) preserved all 11,025 synthetic stereo frames. Extend the test to a pair of different 30-second reference signals with active low bits.
+- Drain the desktop buffer at the WAV server's packet rate after a 250 ms prefill. Fail on missing samples, inserted silence, extra signal, buffer overflow or a mismatched byte. Keep all test samples in the temporary environment.
