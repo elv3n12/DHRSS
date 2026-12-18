@@ -16,6 +16,11 @@ class ReleaseDocs(unittest.TestCase):
         for path, old, bad in (
             ("docs/LINUX.md", self.tag, "v0.0.0"),
             ("site/index.html", docs.WIN, "wrong-name.zip"),
+            ("site/index.html", "google-site-verification", "missing"),
+            ("site/index.html", 'rel="canonical"', 'rel="other"'),
+            ("site/index.html", "</head>", '<meta name="robots" content="NOINDEX"></head>'),
+            ("site/sitemap.xml", docs.SITE, docs.SITE + "index.html"),
+            ("site/sitemap.xml", "</urlset>", ""),
             ("README.md", "docs/COMPATIBILITE.md", "docs/missing.md"),
             ("docs/DEMARRAGE.txt", "Activate Service", "Start service"),
             ("bridge/mac_preferences.py", "Device name in Spotify", "Name"),

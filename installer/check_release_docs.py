@@ -3,6 +3,8 @@ import argparse
 import ast
 from pathlib import Path
 import re
+import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,8 +47,48 @@ def check_link(name, url):
             return "missing heading"
 
 
+class SearchMetadata(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.canonicals = []
+        self.verified = False
+        self.blocked = False
+        self.in_body = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "body":
+            self.in_body = True
+        if self.in_body:
+            return
+        fields = dict(attrs)
+        if tag == "link" and "canonical" in fields.get("rel", "").lower().split():
+            self.canonicals.append(fields.get("href"))
+        if tag == "meta":
+            name = fields.get("name", "").lower()
+            content = fields.get("content", "").strip()
+            if name == "google-site-verification" and content:
+                self.verified = True
+            if name in ("robots", "googlebot") and re.search(r"\b(noindex|none)\b", content, re.I):
+                self.blocked = True
+
+
+def check_search():
+    head = SearchMetadata()
+    head.feed(read("site/index.html"))
+    if head.canonicals != [SITE] or not head.verified or head.blocked:
+        yield "site/index.html check canonical URL, Google verification and indexing directives"
+    try:
+        sitemap = ET.fromstring(read("site/sitemap.xml"))
+        ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+        urls = [e.text for e in sitemap.findall(f"{ns}url/{ns}loc")]
+        if sitemap.tag != ns + "urlset" or urls != [SITE]:
+            yield f"site/sitemap.xml expected only {SITE}"
+    except (OSError, ET.ParseError) as error:
+        yield f"site/sitemap.xml could not be read ({error})"
+
+
 def check(tag):
-    errors = []
+    errors = list(check_search())
     release = REPO + "/releases/"
     for name in (*DOWNLOADS, "site/style.css", "docs/DEMARRAGE.txt", "docs/START_NAS.txt",
                  "docs/COMPATIBILITE.md", "docs/DEVELOPPEMENT.md", "docs/WINDOWS-AUDIO.md"):

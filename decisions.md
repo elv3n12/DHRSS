@@ -133,3 +133,9 @@
 
 - Open `admin/downloads.html` in a browser to read GitHub's public release ZIP counters across versions. Use Refresh to check again or Export CSV to save a dated copy. Keep the tool outside the website and installers. No app telemetry is required.
 - Display a dash for an unpublished package and zero for a published ZIP with no recorded downloads. Report the single Synology and Linux package together. Verification runs and repeat downloads may count. Unique users and installations cannot be inferred.
+
+## 2026-12-18 · Google discovery for the DHRSS website
+
+- Verify the Search Console URL prefix for the DHRSS project only. Keep the public Google verification tag in the static page head across releases.
+- List the canonical project homepage in `site/sitemap.xml` and submit it directly through Search Console. The project is served under a path on GitHub Pages. A robots file under that path would have no effect on the host's crawling rules.
+- Keep a single public landing page and mention NAS support in the search description. Check the canonical URL, verification tag, indexing directives and XML sitemap before deployment. Google determines actual inclusion in search results.
