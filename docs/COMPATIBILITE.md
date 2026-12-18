@@ -11,7 +11,7 @@ Un fabricant peut proposer plusieurs générations de lecteurs réseau très dif
 | Démarrage DSM | La tâche du prototype a été essayée avec et sans service déjà actif. Aucun redémarrage physique du NAS requis pour ces essais. |
 | Relais Linux Intel et ARM64 | Le test local de PipeWire a retrouvé 11 025 trames stéréo à l’identique sur un NAS Intel et dans une VM Linux ARM64. Installation et renouvellement du client testés en VM. Raspberry Pi physique à tester. |
 | UPnP générique | Lecteur simulé avec AVTransport v2 et ConnectionManager v1, sans service de volume. Lecture HTTP, WAV et x-wav, refus d’une file occupée et restitution du lecteur. |
-| Application Mac Apple Silicon | Construction et contrôle de l’interface, du menu et du moniteur. Signature du client Soloist vérifiée. Le trajet complet par BlackHole reste à valider à l’écoute. |
+| Application Mac Apple Silicon | Découverte du N-50AE, session Soloist et écoute confirmée. Le Pioneer a indiqué WAV 24 bits / 44,1 kHz et chargé les pochettes. Aucun périphérique Core Audio utilisé par le moteur pendant cet essai. La première association a nécessité le mode `--pair` du client Mac. La découverte depuis le téléphone reste à valider. |
 | PC Windows x64 | Le trajet audio réel avec VB-CABLE reste à valider sur un PC. |
 | Denon, Yamaha, Lumin et autres | Aucun résultat matériel revendiqué. Les modèles et les versions de firmware comptent. |
 

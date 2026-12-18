@@ -3,13 +3,17 @@ DHRSS   /   DLNA Hi-Res Streaming Server
 Le guide complet est sur https://github.com/elv3n12/DHRSS#readme
 
 1. Extrayez toute l’archive. Gardez le programme et ses composants ensemble.
-2. Installez BlackHole 2ch sur Mac ou VB-CABLE sur Windows.
-   Choisissez 44 100 Hz pour le câble. Gardez votre sortie système habituelle.
-3. Téléchargez Soloist pour votre ordinateur sur la page officielle de Spotify
+2. Sur Mac Apple Silicon, déplacez DHRSS dans Applications. Le moteur isolé
+   fonctionne sans microphone et sans BlackHole. Sur Windows, installez
+   VB-CABLE et choisissez le format stéréo 24 bits à 44 100 Hz pour le câble.
+3. Téléchargez Soloist sur la page officielle de Spotify
    https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates
-   Extrayez le programme dans un dossier permanent.
-4. Dans DHRSS, indiquez l’adresse IP du lecteur hi-fi et choisissez le programme Soloist.
-   Cliquez sur Vérifier, puis entrez votre clé personnelle dans le champ masqué.
+   Sur Mac, gardez l’archive Linux ARM64 .tar.gz intacte pour le moteur isolé.
+   Sur Windows x64, extrayez le programme soloist.exe.
+4. Autorisez le réseau local. Choisissez le lecteur dans la liste ou indiquez son IP.
+   Sélectionnez votre fichier Soloist. Cliquez sur Vérifier, puis entrez votre
+   clé personnelle dans le champ masqué. Le Mac télécharge et vérifie les
+   composants du moteur à la première utilisation.
 5. Baissez le niveau de l’ampli et cliquez sur Démarrer DHRSS.
    En mode manuel, ouvrez la piste DHRSS dans Music Server sur le lecteur.
    Dans Spotify, choisissez DHRSS puis lancez la musique.

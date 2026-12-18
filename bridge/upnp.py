@@ -1,4 +1,5 @@
 """Client UPnP AV limité à l’adresse choisie par le propriétaire."""
+import concurrent.futures
 import http.client
 import ipaddress
 import re
@@ -41,9 +42,9 @@ def endpoint(url, ip):
     return u.port or 80, u.path + ("?" + u.query if u.query else "")
 
 
-def xml_request(ip, url, payload=None, action=None):
+def xml_request(ip, url, payload=None, action=None, timeout=4):
     port, path = endpoint(url, ip)
-    conn = http.client.HTTPConnection(ip, port, timeout=4)
+    conn = http.client.HTTPConnection(ip, port, timeout=timeout)
     try:
         if payload is None:
             conn.request("GET", path)
@@ -61,29 +62,84 @@ def xml_request(ip, url, payload=None, action=None):
         conn.close()
 
 
-def discover(ip, local):
-    search = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\n"
-              'MAN: "ssdp:discover"\r\nMX: 2\r\nST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n')
+TARGET = "urn:schemas-upnp-org:device:MediaRenderer:1"
+MULTICAST = ("239.255.255.250", 1900)
+SEARCH = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\n"
+          'MAN: "ssdp:discover"\r\nMX: 2\r\nST: ' + TARGET + "\r\n\r\n").encode("ascii")
+
+
+def renderer_location(data, ip):
+    private_ip(ip)
+    lines = data.decode("latin1").splitlines()
+    require(lines and re.match(r"^HTTP/1\.[01] 200\b", lines[0]), "Réponse SSDP incorrecte.")
+    fields = {k.lower().strip(): v.strip() for k, v in
+              (s.split(":", 1) for s in lines[1:] if ":" in s)}
+    require(re.fullmatch(r"urn:schemas-upnp-org:device:MediaRenderer:[1-9][0-9]*",
+                         fields.get("st", ""), re.I), "Annonce non audio.")
+    url = fields.get("location", "")
+    endpoint(url, ip)
+    return url
+
+
+def announcements(local="", target=None, wait=2.6):
+    """Une requête de découverte UPnP. Aucune commande de lecture ni balayage IP."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.bind((local, 0))
-        sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(local))
-        for _ in range(2):
-            sock.sendto(search.encode(), ("239.255.255.250", 1900))
-            until = time.monotonic() + 3
-            while time.monotonic() < until:
-                sock.settimeout(max(0.1, until - time.monotonic()))
-                try:
-                    data, addr = sock.recvfrom(10240)
-                except socket.timeout:
-                    break
-                if addr[0] != ip:
-                    continue
-                found = re.search(r"^location: *(.*)", data.decode("latin1"), re.I | re.M)
-                if not found:
-                    continue
-                url = found[1].strip()
-                root = xml_request(ip, url)
-                return parse_renderer(root, url, ip)
+        sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 1)
+        if local:
+            sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(local))
+        sock.sendto(SEARCH, MULTICAST)
+        until = time.monotonic() + wait
+        seen = set()
+        while time.monotonic() < until and len(seen) < 32:
+            sock.settimeout(max(0.05, until - time.monotonic()))
+            try:
+                data, (ip, _) = sock.recvfrom(10240)
+            except socket.timeout:
+                return
+            if (target and ip != target) or ip in seen:
+                continue
+            try:
+                url = renderer_location(data, ip)
+            except ValueError:
+                continue
+            seen.add(ip)
+            yield ip, url
+
+
+def description_name(value):
+    return "".join(c for c in value if c.isprintable())[:64].strip()
+
+
+def describe_candidate(candidate):
+    ip, url = candidate
+    try:
+        root = xml_request(ip, url, timeout=1.8)
+        _, manufacturer, model = parse_renderer(root, url, ip)
+        unit = next(d for d in root.iterfind(".//{*}device")
+                    if ":device:MediaRenderer:" in d.findtext("{*}deviceType", ""))
+        name = description_name(unit.findtext("{*}friendlyName", ""))
+        model = description_name(model)
+        label = name or description_name(manufacturer)
+        if model and model.casefold() not in label.casefold():
+            label = (label + " · " + model).strip(" ·")
+        return {"ip": ip, "label": label or "Lecteur UPnP", "model": model,
+                "pioneer": model == "N-50AE" and "Pioneer" in manufacturer}
+    except (ValueError, OSError, ET.ParseError, http.client.HTTPException, StopIteration):
+        return None
+
+
+def find_players():
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        tasks = [pool.submit(describe_candidate, item) for item in announcements()]
+        players = [t.result() for t in tasks]
+    return sorted((p for p in players if p), key=lambda p: (p["label"].casefold(), p["ip"]))
+
+
+def discover(ip, local):
+    for _ in range(2):
+        for _, url in announcements(local, ip, wait=3):
+            return parse_renderer(xml_request(ip, url), url, ip)
     raise ValueError("Aucun MediaRenderer UPnP à cette adresse. Essayer le mode catalogue.")
 
 
@@ -187,3 +243,10 @@ def diagnose(ip):
     unit.check_free()
     print("Transport UPnP libre. Vérifier manuellement l’entrée active sur l’ampli.")
     print("La lecture d’un WAV 24 bits sans durée reste à tester sur ce modèle.")
+
+if __name__ == "__main__":
+    players = find_players()
+    for player in players:
+        print(player["label"], "•", player["ip"])
+    if not players:
+        print("Aucun lecteur UPnP détecté. Vérifiez le réseau local ou utilisez le mode manuel.")

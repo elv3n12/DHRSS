@@ -19,3 +19,12 @@
 
 - Reprendre le nom choisi dans l’aide du mode manuel dès la saisie et le vérifier lors du test d’ouverture des applications.
 - Illustrer le guide public avec les deux fenêtres macOS, une adresse fictive et un court signal synthétique. Le moniteur ne présente pas le format du WAV comme une mesure de la qualité reçue de Spotify.
+
+## 18 décembre 2026 — Pont Mac sans entrée audio et découverte UPnP
+
+- Remplacer BlackHole et la capture Core Audio du Mac par un moteur Linux ARM64 isolé. Le Mac reçoit les trames de Soloist par un canal virtuel dédié. Ne demander aucune permission de microphone et conserver les indicateurs de confidentialité du système.
+- Télécharger les composants du moteur avec vérification SHA-256. L’utilisateur fournit son archive Soloist et sa clé. Ne publier aucun binaire Spotify, fichier de session, identifiant ni donnée d’écoute.
+- Réserver le relais Bonjour à l’association initiale sur le réseau domestique. Documenter le recours au mode officiel de jumelage du client Mac et la limite constatée sur téléphone.
+- Afficher uniquement le pictogramme dans la barre des menus. Rechercher les lecteurs UPnP par SSDP et conserver la saisie manuelle. Réserver le pilote virtuel à Windows.
+- Corriger l’émission des annonces SSDP sur macOS. Éviter que chaque réouverture liée à une pochette augmente la réserve de trames. Rattraper progressivement le retard de l’envoi HTTP sans changer les échantillons ou la cadence du DAC.
+- Essai Mac vers Pioneer N-50AE avec écoute confirmée, WAV 24 bits à 44,1 kHz, pochettes récupérées et aucune session Core Audio de DHRSS ou de son moteur. Aucun essai d’écoute physique sous Windows.

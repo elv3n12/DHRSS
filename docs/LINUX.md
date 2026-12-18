@@ -18,8 +18,9 @@ Sur le **relais**, la commande `uname -m` doit répondre `x86_64` ou `aarch64`. 
 
 1. Relevez l’adresse IPv4 du **lecteur hi-fi**. Remplacez `192.168.10.40` ci-dessous par cette adresse.
 2. Téléchargez [le code de DHRSS](https://github.com/elv3n12/DHRSS/archive/refs/heads/main.zip). Décompressez l’archive, ouvrez un terminal dans le dossier contenant `install.py`.
-3. Sur la [page de Spotify](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates), téléchargez l’archive Linux du **relais**. Conservez le fichier `.tar.gz` intact. Même si vous préparez le dossier sur un Mac, choisissez Linux.
-4. La machine de préparation doit avoir Python 3.9 ou plus récent et curl. Linux utilise aussi `dpkg-deb`, fourni par le paquet `dpkg`. macOS utilise son outil tar intégré. Sur Debian ou Raspberry Pi OS, la commande suivante installe les outils si nécessaire.
+3. Si vous ignorez l’adresse du lecteur, la commande `python3 bridge/upnp.py` recherche les lecteurs UPnP du réseau local. Les appareils uniquement capables de parcourir un catalogue ne répondent pas tous.
+4. Sur la [page de Spotify](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates), téléchargez l’archive Linux du **relais**. Conservez le fichier `.tar.gz` intact. Même si vous préparez le dossier sur un Mac, choisissez Linux.
+5. La machine de préparation doit avoir Python 3.9 ou plus récent et curl. Linux utilise aussi `dpkg-deb`, fourni par le paquet `dpkg`. macOS utilise son outil tar intégré. Sur Debian ou Raspberry Pi OS, la commande suivante installe les outils si nécessaire.
 
 ```sh
 sudo apt install python3 curl dpkg ca-certificates

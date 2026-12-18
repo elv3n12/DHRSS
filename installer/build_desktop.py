@@ -35,15 +35,19 @@ def main():
     canvas.save(icon)
     command = [sys.executable, "-m", "PyInstaller", "--clean", "--noconfirm", "--windowed",
                "--onedir", "--paths", ROOT / "bridge", "--name", "DHRSS", "--specpath", "build", "--icon", icon,
-               "--exclude-module", "audio_engine", "--exclude-module", "numpy",
-               "--copy-metadata", "sounddevice", "--copy-metadata", "cffi"]
+               "--exclude-module", "audio_engine", "--exclude-module", "numpy"]
     if MAC:
-        command.extend(["--osx-bundle-identifier", "io.github.elv3n12.dhrss"])
+        command.extend(["--osx-bundle-identifier", "io.github.elv3n12.dhrss", "--paths", ROOT,
+                        "--exclude-module", "sounddevice", "--exclude-module", "desktop_audio"])
+        for name in ("arm64.json", "sink.conf", "guest-init.sh", "guest-dhcp.sh"):
+            command.extend(["--add-data", f"{ROOT / 'installer' / name}:installer"])
+    else:
+        command.extend(["--exclude-module", "mac_engine", "--copy-metadata", "sounddevice",
+                        "--copy-metadata", "cffi"])
     run(*command, ROOT / "bridge/desktop.py")
     app = OUT / ("DHRSS.app" if MAC else "DHRSS")
     if MAC:
         for key, reason in {
-            "NSMicrophoneUsageDescription": "DHRSS utilise seulement BlackHole 2ch pour recevoir la musique.",
             "NSLocalNetworkUsageDescription": "DHRSS envoie le flux au lecteur choisi sur votre réseau local.",
         }.items():
             run("/usr/bin/plutil", "-insert", key, "-string", reason, app / "Contents/Info.plist")
@@ -55,8 +59,8 @@ def main():
     # Inclure les notices au même niveau que l’application.
     notices = OUT / "Notices"
     notices.mkdir()
-    components = ["pyobjc-core", "pyobjc-framework-Cocoa"] if MAC else ["pywin32"]
-    for package in ["sounddevice", "cffi", "pycparser"] + components:
+    components = ["pyobjc-core", "pyobjc-framework-Cocoa"] if MAC else ["pywin32", "sounddevice", "cffi", "pycparser"]
+    for package in components:
         dist = importlib.metadata.distribution(package)
         for file in dist.files or []:
             if "license" in file.name.lower() and file.name.lower().startswith("license"):
@@ -65,7 +69,8 @@ def main():
     if python_license.is_file():
         shutil.copyfile(python_license, notices / "Python.txt")
     shutil.copyfile(ROOT / "LICENSE", notices / "DHRSS.txt")
-    shutil.copyfile(ROOT / "docs/PORTAUDIO.txt", notices / "PortAudio.txt")
+    if not MAC:
+        shutil.copyfile(ROOT / "docs/PORTAUDIO.txt", notices / "PortAudio.txt")
     shutil.copyfile(ROOT / "docs/DEMARRAGE.txt", OUT / "DEMARRAGE.txt")
     if MAC:
         target = OUT / "DHRSS-macOS-Apple-Silicon.zip"

@@ -212,7 +212,10 @@ def publish(device, wav, seconds, track=None, label="DHRSS"):
         srv.closed = threading.Event()
         interface = socket.inet_aton(device.local)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        sock.bind(("" if sys.platform == "win32" else SSDP[0], SSDP[1]))
+        # Sur macOS, envoyer depuis l’adresse du groupe multicast échoue (EADDRNOTAVAIL).
+        if sys.platform == "darwin":
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+        sock.bind(("" if sys.platform in ("win32", "darwin") else SSDP[0], SSDP[1]))
         sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, socket.inet_aton(SSDP[0]) + interface)
         sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, interface)
         sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 1)

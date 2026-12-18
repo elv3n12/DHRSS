@@ -67,13 +67,18 @@ class MacMenu(Menu):
 
         self.target = DHRSSMenuTarget.alloc().init()
         self.bar = kit.NSStatusBar.systemStatusBar()
-        self.item = self.bar.statusItemWithLength_(kit.NSVariableStatusItemLength)
-        self.item.button().setTitle_("DHRSS")
+        self.item = self.bar.statusItemWithLength_(kit.NSSquareStatusItemLength)
+        button = self.item.button()
+        button.setTitle_("")
+        image = None
         if hasattr(kit.NSImage, "imageWithSystemSymbolName_accessibilityDescription_"):
             image = kit.NSImage.imageWithSystemSymbolName_accessibilityDescription_("waveform", "DHRSS")
-            if image:
-                self.item.button().setImage_(image)
-                self.item.button().setImagePosition_(kit.NSImageLeft)
+        if not image:
+            image = kit.NSApplication.sharedApplication().applicationIconImage().copy()
+            image.setSize_((18, 18))
+        button.setImage_(image)
+        button.setImagePosition_(kit.NSImageOnly)
+        button.setAccessibilityLabel_("DHRSS")
         menu = kit.NSMenu.alloc().init()
         menu.setAutoenablesItems_(False)
         self.items = []

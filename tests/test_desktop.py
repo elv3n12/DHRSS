@@ -26,16 +26,22 @@ def devices(windows=False, rate=44100):
 
 class Desktop(unittest.TestCase):
     @patch("desktop_audio.WINDOWS", False)
-    def test_only_virtual_input(self):
+    def test_no_capture_outside_windows(self):
         sd = devices()
-        self.assertEqual(desktop.select_device(sd), (1, "BlackHole2ch_UID"))
+        with self.assertRaises(ValueError):
+            desktop.select_device(sd)
+        sd.query_devices.assert_not_called()
+
+    @patch("desktop_audio.WINDOWS", True)
+    def test_invalid_virtual_input(self):
+        sd = devices(True)
         sd.query_devices.return_value.pop()
         with self.assertRaises(ValueError):
             desktop.select_device(sd)
         with self.assertRaises(ValueError):
-            desktop.select_device(devices(rate=48000))
-        sd = devices()
-        sd.query_hostapis.return_value[0]["default_output_device"] = 1
+            desktop.select_device(devices(True, rate=48000))
+        sd = devices(True)
+        sd.query_hostapis.return_value[0]["default_output_device"] = 2
         with self.assertRaises(ValueError):
             desktop.select_device(sd)
 

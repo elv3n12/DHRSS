@@ -132,3 +132,29 @@ class Generic(unittest.TestCase):
                     device.check_free()
                 device.release("mine")
                 self.assertTrue(all(c.args[0].startswith("Get") for c in call.call_args_list))
+
+    def test_ssdp_location(self):
+        packet = (b'HTTP/1.1 200 OK\r\nST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n'
+                  b'LOCATION: http://192.168.10.40:8080/description.xml\r\n\r\n')
+        self.assertEqual(upnp.renderer_location(packet, "192.168.10.40"),
+                         "http://192.168.10.40:8080/description.xml")
+        for invalid in [packet.replace(b"40:8080", b"41:8080"), packet.replace(b"200", b"302"),
+                        packet.replace(b"MediaRenderer", b"MediaServer"), packet.replace(b"LOCATION", b"X")]:
+            with self.assertRaises(ValueError):
+                upnp.renderer_location(invalid, "192.168.10.40")
+
+    @patch("upnp.announcements")
+    @patch("upnp.xml_request")
+    def test_discovery_uses_descriptions_only(self, query, announcements):
+        candidates = [("192.168.10.40", "http://192.168.10.40/desc.xml"),
+                      ("192.168.10.41", "http://192.168.10.41/desc.xml")]
+        announcements.return_value = candidates
+        def respond(ip, url, timeout):
+            if ip.endswith(".41"):
+                raise OSError()
+            text = DESCRIPTION.format(base="http://" + ip).replace("<device>", "<device><friendlyName>Salon</friendlyName>")
+            return ET.fromstring(text.replace("Example", "Pioneer").replace("Test", "N-50AE"))
+        query.side_effect = respond
+        self.assertEqual(upnp.find_players(),
+                         [dict(ip="192.168.10.40", model="N-50AE", label="Salon · N-50AE", pioneer=True)])
+        self.assertEqual(query.call_count, 2)

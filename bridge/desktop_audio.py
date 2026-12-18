@@ -14,18 +14,6 @@ WINDOWS = sys.platform == "win32"
 FLAGS = getattr(sp, "CREATE_NO_WINDOW", 0)
 SYSTEM = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
 POWERSHELL = SYSTEM / "WindowsPowerShell/v1.0/powershell.exe"
-BLACKHOLE = "BlackHole 2ch"
-
-
-def home():
-    base = Path(os.environ["LOCALAPPDATA"]) if WINDOWS else Path.home() / "Library/Application Support"
-    folder = base / "DHRSS"
-    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    require(not folder.is_symlink() and folder.is_dir(), "Dossier de réglages invalide.")
-    if not WINDOWS:
-        require(folder.stat().st_uid == os.getuid(), "Vérifier le propriétaire du dossier DHRSS.")
-        folder.chmod(0o700)
-    return folder
 
 
 def powershell(script, **env):
@@ -35,18 +23,12 @@ def powershell(script, **env):
 
 
 def validate(binary):
-    require(binary.is_file() and binary.name.lower() == ("soloist.exe" if WINDOWS else "soloist"),
+    require(WINDOWS and binary.is_file() and binary.name.lower() == "soloist.exe",
             "Sélectionnez le programme Soloist extrait de l’archive officielle.")
-    if WINDOWS:
-        valid = powershell(
-            "$s = Get-AuthenticodeSignature -LiteralPath $env:DHRSS_BINARY; "
-            "if (($s.Status -eq 'Valid') -and ($s.SignerCertificate.Subject -match "
-            "'(^|, )CN=Spotify AB(,|$)')) { 'OK' }", DHRSS_BINARY=str(binary)) == "OK"
-    else:
-        requirement = ('identifier "com.spotify.soloist" and anchor apple generic '
-                       'and certificate leaf[subject.OU] = "2FNC3A47ZF"')
-        valid = sp.run(["/usr/bin/codesign", "--verify", "--strict", "-R=" + requirement, str(binary)],
-                       timeout=15, stdout=sp.DEVNULL, stderr=sp.DEVNULL).returncode == 0
+    valid = powershell(
+        "$s = Get-AuthenticodeSignature -LiteralPath $env:DHRSS_BINARY; "
+        "if (($s.Status -eq 'Valid') -and ($s.SignerCertificate.Subject -match "
+        "'(^|, )CN=Spotify AB(,|$)')) { 'OK' }", DHRSS_BINARY=str(binary)) == "OK"
     require(valid, "Signature Spotify non reconnue. Téléchargez le client officiel adapté à votre système.")
     info = sp.run([str(binary), "--help"], timeout=8, stdout=sp.PIPE, stderr=sp.STDOUT,
                   creationflags=FLAGS, check=True)
@@ -56,17 +38,14 @@ def validate(binary):
 
 def select_device(sd):
     """Refuser toute autre entrée, y compris le microphone par défaut."""
-    api = "Windows WASAPI" if WINDOWS else "Core Audio"
+    require(WINDOWS, "Le câble virtuel est réservé à Windows.")
+    api = "Windows WASAPI"
     hosts = sd.query_hostapis()
     devices = [(i, dev) for i, dev in enumerate(sd.query_devices())
                if hosts[dev["hostapi"]]["name"] == api]
-    if WINDOWS:
-        inputs = [(i, d) for i, d in devices if d["name"].startswith("CABLE Output (VB-Audio")]
-        outputs = [(i, d) for i, d in devices if d["name"].startswith("CABLE Input (VB-Audio")]
-        driver = "VB-CABLE"
-    else:
-        inputs = outputs = [(i, d) for i, d in devices if d["name"] == BLACKHOLE]
-        driver = BLACKHOLE
+    inputs = [(i, d) for i, d in devices if d["name"].startswith("CABLE Output (VB-Audio")]
+    outputs = [(i, d) for i, d in devices if d["name"].startswith("CABLE Input (VB-Audio")]
+    driver = "VB-CABLE"
     require(len(inputs) == len(outputs) == 1 and inputs[0][1]["max_input_channels"] >= 2
             and outputs[0][1]["max_output_channels"] >= 2,
             f"Vérifiez l’installation de {driver}, puis relancez DHRSS.")
@@ -76,16 +55,13 @@ def select_device(sd):
             "Gardez vos haut-parleurs comme sortie système pour isoler la musique.")
     require(all(int(d["default_samplerate"]) == 44100 for d in (device, speaker)),
             f"Réglez {driver} sur 44 100 Hz, puis relancez DHRSS.")
-    if WINDOWS:
-        ids = powershell(
-            "Get-PnpDevice -Class AudioEndpoint -PresentOnly | "
-            "Where-Object { $_.FriendlyName -like 'CABLE Input (VB-Audio*' -and $_.Status -eq 'OK' } | "
-            "ForEach-Object { $_.InstanceId.Split('\\')[-1] }").splitlines()
-        require(len(ids) == 1 and re.fullmatch(r"\{0\.0\.0\.00000000\}\.\{[0-9A-Fa-f-]{36}\}", ids[0]),
-                "La sortie de lecture VB-CABLE est introuvable.")
-        uid = ids[0]
-    else:
-        uid = "BlackHole2ch_UID"
+    ids = powershell(
+        "Get-PnpDevice -Class AudioEndpoint -PresentOnly | "
+        "Where-Object { $_.FriendlyName -like 'CABLE Input (VB-Audio*' -and $_.Status -eq 'OK' } | "
+        "ForEach-Object { $_.InstanceId.Split('\\')[-1] }").splitlines()
+    require(len(ids) == 1 and re.fullmatch(r"\{0\.0\.0\.00000000\}\.\{[0-9A-Fa-f-]{36}\}", ids[0]),
+            "La sortie de lecture VB-CABLE est introuvable.")
+    uid = ids[0]
     return index, uid
 
 

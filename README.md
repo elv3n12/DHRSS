@@ -51,9 +51,9 @@ Sur un ampli home cinéma, UPnP peut sembler libre pendant que vous regardez la 
 
 Dans [Téléchargements](https://github.com/elv3n12/DHRSS/releases), ouvrez la version la plus récente, puis la section **Assets**. Les archives « Source code » sont destinées aux personnes qui veulent modifier le programme.
 
-| Ordinateur | Archive DHRSS | Sortie virtuelle à installer |
+| Ordinateur | Archive DHRSS | Audio |
 | --- | --- | --- |
-| Mac à puce Apple M1 ou plus récente | `DHRSS-macOS-Apple-Silicon.zip` | [BlackHole 2ch](https://existential.audio/blackhole/) |
+| Mac à puce Apple M1 ou plus récente | `DHRSS-macOS-Apple-Silicon.zip` | Moteur isolé, sans pilote audio |
 | PC Windows x64 | `DHRSS-Windows-x64.zip` | [VB-CABLE standard](https://vb-audio.com/Cable/) |
 | PC Linux, Raspberry Pi 64 bits, NAS compatible | [Guide Linux et NAS](docs/LINUX.md) | Intégrée au relais |
 
@@ -62,28 +62,30 @@ Dans [Téléchargements](https://github.com/elv3n12/DHRSS/releases), ouvrez la v
 
 Les premières versions sont expérimentales. L’app Mac n’est pas notariée et le programme Windows n’a pas de signature éditeur. Si votre système refuse le lancement, gardez ses protections actives. Les [instructions de construction locale](docs/DEVELOPPEMENT.md) sont disponibles.
 
-### 2. Préparez le câble audio virtuel
+### 2. Préparez votre ordinateur
 
-Le câble virtuel transporte la musique entre deux programmes de l’ordinateur. Vous n’avez besoin d’aucun câble physique supplémentaire.
+**Mac Apple Silicon** — À partir de la bêta 3, DHRSS reçoit directement le son de Soloist dans un petit environnement Linux isolé. Le Mac ne fournit aucune entrée audio. Aucun accès au microphone ni installation de BlackHole ne sont nécessaires. Si vous venez d’une ancienne version, quittez-la et remplacez l’application. Vous pouvez laisser son autorisation de microphone désactivée.
 
-- **Mac** — Installez BlackHole **2ch**. Dans **Configuration Audio et MIDI**, sélectionnez BlackHole 2ch, puis le format **44 100 Hz**.
-- **Windows** — Installez VB-CABLE. Dans les réglages avancés du son, choisissez **stéréo, 24 bits, 44 100 Hz** pour la lecture **CABLE Input** et l’enregistrement **CABLE Output**.
-
-Conservez vos haut-parleurs habituels comme sortie par défaut. Réservez ce câble à DHRSS. Tout son envoyé à ce câble peut arriver sur la chaîne pendant l’écoute. Redémarrez DHRSS après un changement de pilote. Le système peut demander l’accès à l’entrée audio et au réseau local. Le programme sélectionne explicitement le câble virtuel et refuse de se rabattre sur le micro intégré.
+**Windows** — Installez VB-CABLE. Dans les réglages avancés du son, choisissez **stéréo, 24 bits, 44 100 Hz** pour la lecture **CABLE Input** et l’enregistrement **CABLE Output**. Gardez vos haut-parleurs comme sortie par défaut. Réservez ce câble à DHRSS. Tout son envoyé à ce câble peut arriver sur la chaîne pendant l’écoute. Windows peut demander l’accès à l’entrée audio. DHRSS refuse de se rabattre sur le micro intégré.
 
 ### 3. Récupérez le lecteur officiel Spotify Soloist et votre clé
 
-1. Sur la [page de téléchargement Spotify](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates), sélectionnez la version **Apple Silicon Mac** ou **x86_64 Windows**. Extrayez-la dans un dossier que vous garderez.
-2. Connectez-vous avec votre compte Premium et suivez le [guide Spotify pour générer votre clé Soloist](https://developer.spotify.com/personal/documentation/soloist/concepts/authentication). Chaque utilisateur doit avoir sa propre clé. Gardez-la privée.
-3. Relevez l’adresse IP locale de votre lecteur dans ses réglages réseau ou la liste des appareils de votre box. Par exemple, `192.168.10.40`. Une réservation DHCP permet de conserver cette adresse.
+Ouvrez la [page de téléchargement Spotify](https://developer.spotify.com/personal/documentation/soloist/reference/downloads-and-updates).
+
+- **Mac Apple Silicon** — Choisissez **Linux ARM64** pour le moteur isolé. Conservez le fichier `.tar.gz` sans le décompresser dans un dossier permanent. Si votre navigateur l’extrait automatiquement, désactivez l’ouverture automatique des téléchargements ou utilisez un autre navigateur.
+- **Windows x64** — Choisissez **x86_64 Windows**. Extrayez le programme dans un dossier permanent.
+
+Connectez-vous avec votre compte Premium et suivez le [guide Spotify pour générer votre clé Soloist](https://developer.spotify.com/personal/documentation/soloist/concepts/authentication). Chaque utilisateur doit avoir sa propre clé. Gardez-la privée.
 
 ### 4. Réglez le pont une seule fois
 
-Ouvrez DHRSS. Dans **Preferences**, renseignez l’adresse du **lecteur hi-fi**, choisissez le mode et donnez un nom au pont, par exemple **Salon**. Cliquez sur **Choisir** et sélectionnez le programme extrait `soloist` sur Mac ou `soloist.exe` sur Windows.
+Ouvrez DHRSS et autorisez le réseau local. Au premier lancement, l’application recherche les lecteurs UPnP du réseau. Dans **Preferences**, choisissez votre lecteur dans la liste. Si nécessaire, cliquez sur **Rechercher les lecteurs**. Les appareils qui proposent uniquement de parcourir un serveur peuvent rester invisibles. Vous pouvez aussi saisir leur adresse IPv4 manuellement. Si elle change, relancez la recherche ou réservez-la dans les réglages de votre box.
 
-Le **nom du pont** est celui que vous retrouverez dans la liste des appareils de Spotify. Utilisez un nom court, par exemple « Salon », « Bureau » ou « Chaîne hi-fi ».
+Choisissez le mode et le **nom du pont** qui apparaîtra dans Spotify, par exemple « Salon ». Cliquez sur **Choisir** et sélectionnez l’archive Linux ARM64 sur Mac ou `soloist.exe` sur Windows.
 
-Cliquez sur **Vérifier**. Ce contrôle ne lance aucun morceau. En mode manuel il vérifie le client et le câble. En mode automatique il interroge aussi le lecteur. Saisissez votre clé dans le champ masqué puis cliquez sur **Démarrer DHRSS**. Le client officiel conserve la clé et sa session sur cet ordinateur.
+Cliquez sur **Vérifier**. Sur Mac, la première préparation télécharge des composants de Debian et [vfkit](https://github.com/crc-org/vfkit), vérifie leurs empreintes et effectue un test audio interne silencieux. Le moteur réserve 640 Mio de mémoire vive pendant son utilisation. Sur Windows, DHRSS contrôle le client et le câble. En mode automatique, il vérifie aussi le lecteur. Saisissez votre clé dans le champ masqué puis cliquez sur **Démarrer DHRSS**. Le client officiel conserve la clé et sa session sur cet ordinateur.
+
+**Première association sur Mac** — Essayez d’abord depuis l’application Spotify du même Mac. La découverte initiale du pont est limitée au réseau privé du lecteur, aux appareils qui partagent les trois premiers nombres de l’adresse IPv4 du Mac. L’annonce temporaire se ferme après association. La présence sur un téléphone dès le premier lancement reste à vérifier.
 
 ### 5. Lancez votre premier morceau
 
@@ -96,7 +98,7 @@ Cliquez sur **Vérifier**. Ce contrôle ne lance aucun morceau. En mode manuel i
 
 ## Utilisation quotidienne
 
-Cliquez sur l’icône DHRSS dans la barre des menus sur Mac ou dans la zone de notification près de l’horloge sur Windows. Fermer la fenêtre des préférences laisse le pont actif.
+Cliquez sur l’icône en forme d’onde dans la barre des menus sur Mac ou dans la zone de notification près de l’horloge sur Windows. Fermer la fenêtre des préférences laisse le pont actif.
 
 | Menu | Fonction |
 | --- | --- |
@@ -111,9 +113,22 @@ Une trame réunit un échantillon gauche et un droit. Le compteur avance d’env
 
 ## Si vous n’entendez rien
 
+**Si Spotify reste sur « Connexion » au premier lancement sur Mac**, voici la procédure qui a permis d’associer notre appareil de test.
+
+1. Arrêtez le pont avec **Switch Bridge Off**. Gardez le dossier de données de DHRSS. Téléchargez en plus le client officiel **Apple Silicon Mac**, extrayez-le puis ouvrez son dossier dans Terminal.
+2. Exécutez la commande suivante en remplaçant `Salon` par le nom de votre pont. Elle utilise la session locale, sans clé à recopier dans le terminal.
+
+```sh
+./soloist --pair -n "Salon" -D "$HOME/Library/Application Support/DHRSS/etat"
+```
+
+3. Sélectionnez le pont dans Spotify. Une fois l’association terminée, la commande se ferme. Relancez **Switch Bridge On** en gardant l’archive **Linux ARM64** sélectionnée dans DHRSS. Choisissez à nouveau le pont et reprenez le morceau.
+
+### Autres vérifications
+
 - **DHRSS absent dans Spotify** — Vérifiez le nom choisi, le Wi-Fi et la clé. Placez les appareils sur le même réseau domestique, hors réseau invité. Autorisez le réseau local pour les applications concernées.
 - **Spotify joue, le compteur reste immobile** — En mode manuel, ouvrez la piste sur le lecteur. En automatique, arrêtez la lecture précédente et videz la file. Mettez Spotify en pause, puis reprenez.
-- **Le compteur avance, les deux niveaux restent à zéro** — Vérifiez la destination active dans Spotify, le câble virtuel et les permissions audio. N’augmentez pas le volume pour compenser une absence de signal.
+- **Le compteur avance, les deux niveaux restent à zéro** — Vérifiez la destination active dans Spotify. Sur Windows, vérifiez aussi le câble virtuel et les permissions audio. N’augmentez pas le volume pour compenser une absence de signal.
 - **Les niveaux bougent mais la chaîne reste silencieuse** — Vérifiez la source de l’ampli et la prise en charge du WAV en direct. Essayez le mode manuel.
 - **Coupure entre deux titres sur le Pioneer** — La mise à jour de la pochette peut rouvrir le flux. Le mode **flux continu** garde la première pochette. La lecture sans interruption n’est pas garantie.
 - **Le pont fonctionnait puis s’est arrêté** — [Chaque version de Soloist expire 90 jours après sa compilation](https://developer.spotify.com/personal/documentation/soloist/concepts/overview). Téléchargez le nouveau client, arrêtez le pont et sélectionnez le nouveau programme dans Preferences.

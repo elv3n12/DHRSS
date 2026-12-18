@@ -20,6 +20,15 @@ STEP = BPS // 20
 ERRORS = (OSError, ValueError, ET.ParseError, KeyError, http.client.HTTPException)
 
 
+def next_write(start, played, count, pending, now):
+    """Résorber la réserve accumulée à la réouverture sans altérer les trames."""
+    deadline = start + played / BPS
+    # Le lecteur cadence le DAC. Avancer uniquement l'envoi HTTP, au maximum
+    # de la moitié d'un bloc, en gardant au moins une demi-seconde en réserve.
+    advance = max(0, min((pending - BPS // 2) / BPS, count / (2 * BPS), deadline - now))
+    return start - advance, max(0, deadline - advance - now)
+
+
 def header(seconds):
     # Sur un flux non repositionnable, les deux tailles RIFF sont inconnues.
     size = int(seconds * BPS) if seconds is not None else 0xffffffff
@@ -156,7 +165,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 first += count
                 played += count
                 if srv.output:
-                    srv.closed.wait(max(0, start + played / BPS - time.monotonic()))
+                    stream = getattr(srv.output, "current", None)
+                    queued = len(stream.pending) if stream else 0
+                    start, delay = next_write(start, played, count, queued, time.monotonic())
+                    srv.closed.wait(delay)
         except OSError:
             pass
         finally:

@@ -8,10 +8,27 @@ from types import SimpleNamespace
 
 import pcm_direct as pont
 from reference import digest
-from wav_stream import BPS, FRAME, RATE, STEP, serve, synchronize
+from wav_stream import BPS, FRAME, RATE, STEP, serve, synchronize, next_write
 
 
 class Pipe(unittest.TestCase):
+    def test_reopening_does_not_accumulate_delay(self):
+        # Le lecteur met 600 ms à rouvrir le flux après chaque changement de titre.
+        now = 0
+        pending = BPS // 2
+        for _ in range(50):
+            pending += 12 * STEP
+            start = now
+            for n in range(1, 101):
+                pending -= STEP
+                start, delay = next_write(start, n * STEP, STEP, pending, now)
+                self.assertGreaterEqual(delay, 0)
+                now += delay
+                pending += round(delay * BPS)
+            self.assertLessEqual(pending, BPS // 2 + STEP)
+            self.assertGreaterEqual(pending, BPS // 2)
+        self.assertEqual(next_write(1, STEP, STEP, BPS, 2), (1, 0))
+
     def test_exact(self):
         marker = pont.expected()
         self.assertEqual(len(marker), RATE // 4 * FRAME)
