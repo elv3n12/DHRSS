@@ -118,7 +118,7 @@ def standard_watch(device, srv, age):
     return None
 
 
-def session(audio, ip, live, srv, mode, profile, deadline, continuous, cancel):
+def session(audio, ip, live, srv, mode, profile, deadline, continuous, cancel, identity=None):
     out = Stream(mode)
     live.current = audio.output = out
     sent = srv.sent
@@ -138,6 +138,8 @@ def session(audio, ip, live, srv, mode, profile, deadline, continuous, cancel):
             controller = standard_playback(device, srv)
         else:
             controller = contextlib.nullcontext()
+        if identity and profile != "catalogue":
+            require(device.identity == identity, "Le lecteur à cette adresse a changé. Relancez la recherche.")
         audio.now()
         srv.artwork.change(audio.item)
         published = srv.artwork.info
@@ -212,7 +214,7 @@ def session(audio, ip, live, srv, mode, profile, deadline, continuous, cancel):
             "silence ajouté", out.padded, "débordement", out.overflow)
 
 
-def run(ip, mode, profile, seconds, continuous, engine, cancel, name="DHRSS", meter=None):
+def run(ip, mode, profile, seconds, continuous, engine, cancel, name="DHRSS", meter=None, identity=None):
     auto = profile != "catalogue"
     target = reader(ip)
     live = Live()
@@ -243,7 +245,8 @@ def run(ip, mode, profile, seconds, continuous, engine, cancel, name="DHRSS", me
                 log("Connexion", "Music Server" if manual else "UPnP automatique")
                 reason = None
                 try:
-                    reason = session(audio, ip, live, srv, mode, "catalogue" if manual else profile, deadline, continuous, cancel)
+                    reason = session(audio, ip, live, srv, mode, "catalogue" if manual else profile,
+                                     deadline, continuous, cancel, identity)
                 except ERRORS + (subprocess.SubprocessError,) as exc:
                     log("Interruption", type(exc).__name__, str(exc) if type(exc) is ValueError else "")
                 # Ne jamais reprendre la main après un arrêt par la télécommande.

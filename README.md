@@ -34,11 +34,11 @@ Le téléphone sert de télécommande. Le relais doit rester allumé et éveill�
 
 Cherchez **Music Server**, **Serveur multimédia**, **UPnP** ou **DLNA** sur votre lecteur. Il doit pouvoir lire un flux WAV stéréo 24 bits à 44,1 kHz sans durée connue à l’avance. La lecture d’un fichier FLAC local ne suffit pas à le garantir.
 
-| Votre équipement | Premier choix |
+| Votre équipement | Fonctionnement sur Mac et Windows |
 | --- | --- |
-| Pioneer N-50AE | **Pioneer N-50AE · pochette et titres**. Sélectionnez Network et laissez la file vide. |
-| Lecteur qui sait parcourir les albums d’un serveur réseau | **Choisir la piste sur le lecteur**. C’est le mode manuel proposé par défaut. |
-| Ampli ou lecteur pilotable par une application UPnP | **Démarrage automatique UPnP** après le test de compatibilité. |
+| Pioneer N-50AE | Démarrage et actualisation des pochettes activés par défaut. Sélectionnez **Network** et laissez la file vide. |
+| Lecteur qui sait parcourir les albums d’un serveur réseau | Choisissez la piste du pont dans **Music Server**. |
+| Ampli ou lecteur pilotable par une application UPnP | DHRSS propose le démarrage automatique si les commandes et le format WAV sont reconnus. Vous pouvez l’activer après un premier essai. |
 | Uniquement AirPlay, Bluetooth ou Chromecast | DHRSS a besoin d’une entrée UPnP compatible. |
 
 Sur un ampli home cinéma, UPnP peut sembler libre pendant que vous regardez la télévision. Le mode automatique peut alors changer d’entrée. Testez d’abord le mode manuel. DHRSS ne commande ni l’allumage, ni le volume, ni la sourdine.
@@ -81,7 +81,13 @@ Connectez-vous avec votre compte Premium et suivez le [guide Spotify pour géné
 
 Ouvrez DHRSS et autorisez le réseau local. Au premier lancement, l’application recherche les lecteurs UPnP du réseau. Dans **Preferences**, choisissez votre lecteur dans la liste. Si nécessaire, cliquez sur **Rechercher les lecteurs**. Les appareils qui proposent uniquement de parcourir un serveur peuvent rester invisibles. Vous pouvez aussi saisir leur adresse IPv4 manuellement. Si elle change, relancez la recherche ou réservez-la dans les réglages de votre box.
 
-Choisissez le mode et le **nom du pont** qui apparaîtra dans Spotify, par exemple « Salon ». Cliquez sur **Choisir** et sélectionnez l’archive Linux ARM64 sur Mac ou `soloist.exe` sur Windows.
+**DHRSS choisit le profil pour vous.** Les options dépendent du lecteur sélectionné.
+
+- **Démarrer le lecteur automatiquement depuis Spotify** permet de lancer la musique en sélectionnant simplement le pont. Sur un ampli UPnP standard, cette option est désactivée par défaut. Si elle est absente ou décochée, ouvrez la piste en direct dans Music Server.
+- **Actualiser la pochette et les titres à chaque morceau** apparaît sur le Pioneer N-50AE avec démarrage automatique. Décochez cette option pour garder le flux ouvert entre les titres. La première pochette reste alors affichée.
+- **Réglages avancés** apparaît si plusieurs profils sont possibles. Vous pouvez imposer l’un des profils compatibles. Les cases automatiques disparaissent tant qu’un profil est imposé. Pour les retrouver, sélectionnez **Automatique (recommandé)**.
+
+Choisissez le **nom du pont** qui apparaîtra dans Spotify, par exemple « Salon ». Cliquez sur **Choisir** et sélectionnez l’archive Linux ARM64 sur Mac ou `soloist.exe` sur Windows.
 
 Cliquez sur **Vérifier**. Sur Mac, la première préparation télécharge des composants de Debian et [vfkit](https://github.com/crc-org/vfkit), vérifie leurs empreintes et effectue un test audio interne silencieux. Le moteur réserve 640 Mio de mémoire vive pendant son utilisation. Sur Windows, DHRSS contrôle le client et le câble. En mode automatique, il vérifie aussi le lecteur. Saisissez votre clé dans le champ masqué puis cliquez sur **Démarrer DHRSS**. Le client officiel conserve la clé et sa session sur cet ordinateur.
 
@@ -90,7 +96,7 @@ Cliquez sur **Vérifier**. Sur Mac, la première préparation télécharge des c
 ### 5. Lancez votre premier morceau
 
 1. Réglez l’ampli à faible niveau. Selon la session, Spotify peut restaurer un volume élevé.
-2. En **mode manuel**, ouvrez sur le lecteur **Music Server → Salon → Salon - Direct 24 bits** si vous avez choisi le nom Salon. En **mode automatique**, laissez le lecteur disponible.
+2. Si le démarrage automatique est désactivé ou absent, ouvrez sur le lecteur **Music Server → Salon → Salon - Direct 24 bits** si vous avez choisi le nom Salon. Si le démarrage automatique est activé, laissez le lecteur disponible.
 3. Dans Spotify, ouvrez la liste des appareils, sélectionnez **Salon** et lancez la lecture. Attendez quelques secondes.
 4. Dans Spotify, ouvrez les réglages de qualité de cette destination et choisissez **Lossless** si disponible. Pour changer de titre ou faire une pause, continuez à utiliser Spotify.
 
@@ -103,7 +109,7 @@ Cliquez sur l’icône en forme d’onde dans la barre des menus sur Mac ou dans
 | Menu | Fonction |
 | --- | --- |
 | **Switch Bridge On / Off** | Démarre ou arrête le pont en gardant les réglages. |
-| **Preferences…** | Change le lecteur, le mode, le nom affiché dans Spotify et Music Server, le programme Soloist ou la clé. Arrêtez le pont avant de modifier les réglages, puis redémarrez-le. Laissez le champ de clé vide pour conserver celle déjà enregistrée. |
+| **Preferences…** | Change le lecteur, les options de lecture, le nom affiché dans Spotify et Music Server, le programme Soloist ou la clé. Arrêtez le pont avant de modifier les réglages, puis redémarrez-le. Laissez le champ de clé vide pour conserver celle déjà enregistrée. |
 | **Live Monitor…** | Montre les niveaux gauche et droit, les trames WAV envoyées, la réserve audio, le silence ajouté et les six derniers messages. |
 | **Launch at Login** | Active ou désactive le démarrage du pont à l’ouverture de votre session. Option désactivée initialement. |
 | **About DHRSS** | Ouvre ce guide. |
@@ -130,7 +136,7 @@ Une trame réunit un échantillon gauche et un droit. Le compteur avance d’env
 - **Spotify joue, le compteur reste immobile** — En mode manuel, ouvrez la piste sur le lecteur. En automatique, arrêtez la lecture précédente et videz la file. Mettez Spotify en pause, puis reprenez.
 - **Le compteur avance, les deux niveaux restent à zéro** — Vérifiez la destination active dans Spotify. Sur Windows, vérifiez aussi le câble virtuel et les permissions audio. N’augmentez pas le volume pour compenser une absence de signal.
 - **Les niveaux bougent mais la chaîne reste silencieuse** — Vérifiez la source de l’ampli et la prise en charge du WAV en direct. Essayez le mode manuel.
-- **Coupure entre deux titres sur le Pioneer** — La mise à jour de la pochette peut rouvrir le flux. Le mode **flux continu** garde la première pochette. La lecture sans interruption n’est pas garantie.
+- **Coupure entre deux titres sur le Pioneer** — La mise à jour de la pochette peut rouvrir le flux. Décochez l’actualisation de la pochette pour conserver le flux continu. La lecture sans interruption n’est pas garantie.
 - **Le pont fonctionnait puis s’est arrêté** — [Chaque version de Soloist expire 90 jours après sa compilation](https://developer.spotify.com/personal/documentation/soloist/concepts/overview). Téléchargez le nouveau client, arrêtez le pont et sélectionnez le nouveau programme dans Preferences.
 
 ## Vie privée, limites et licence

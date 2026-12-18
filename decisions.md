@@ -28,3 +28,10 @@
 - Afficher uniquement le pictogramme dans la barre des menus. Rechercher les lecteurs UPnP par SSDP et conserver la saisie manuelle. Réserver le pilote virtuel à Windows.
 - Corriger l’émission des annonces SSDP sur macOS. Éviter que chaque réouverture liée à une pochette augmente la réserve de trames. Rattraper progressivement le retard de l’envoi HTTP sans changer les échantillons ou la cadence du DAC.
 - Essai Mac vers Pioneer N-50AE avec écoute confirmée, WAV 24 bits à 44,1 kHz, pochettes récupérées et aucune session Core Audio de DHRSS ou de son moteur. Aucun essai d’écoute physique sous Windows.
+
+## 18 décembre 2026 — Profil automatique sur ordinateur
+
+- Sur Mac et Windows, identifier les capacités du lecteur choisi par découverte, saisie IPv4 ou reprise de session. Les vérifications ne lancent aucune lecture. Ignorer les réponses tardives après un changement de sélection.
+- Proposer le démarrage depuis Spotify et les pochettes par défaut sur un N-50AE confirmé. La protection de la source Network reste systématique dans ce profil. Sur un autre lecteur qui annonce le WAV et répond aux commandes de lecture d’état, proposer le démarrage UPnP sur demande. Conserver Music Server en l’absence de capacités confirmées.
+- Réserver le choix manuel aux réglages avancés et limiter ses valeurs aux profils utilisables. Reprendre les anciens modes et comparer l’identité du lecteur avant toute prise de contrôle.
+- Conserver le nom du pont, le client, la clé et la session existants. L’installation sur le Mac avec relance et reprise de la musique est demandée. Aucun changement de configuration sur le NAS.

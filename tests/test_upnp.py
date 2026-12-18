@@ -158,3 +158,12 @@ class Generic(unittest.TestCase):
         self.assertEqual(upnp.find_players(),
                          [dict(ip="192.168.10.40", model="N-50AE", label="Salon · N-50AE", pioneer=True)])
         self.assertEqual(query.call_count, 2)
+
+    @patch("upnp.xml_request")
+    def test_list_player_without_transport_for_manual_mode(self, query):
+        xml = DESCRIPTION.format(base="http://192.168.10.40").replace(":AVTransport:", ":Other:")
+        query.return_value = ET.fromstring(xml)
+        device = upnp.describe_candidate(("192.168.10.40", "http://192.168.10.40/desc.xml"))
+        self.assertEqual(device["label"], "Example · Test")
+        with self.assertRaises(ValueError):
+            upnp.parse_renderer(query.return_value, "http://192.168.10.40/desc.xml", device["ip"])

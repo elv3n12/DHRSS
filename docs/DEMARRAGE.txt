@@ -11,11 +11,15 @@ Le guide complet est sur https://github.com/elv3n12/DHRSS#readme
    Sur Mac, gardez l’archive Linux ARM64 .tar.gz intacte pour le moteur isolé.
    Sur Windows x64, extrayez le programme soloist.exe.
 4. Autorisez le réseau local. Choisissez le lecteur dans la liste ou indiquez son IP.
+   DHRSS choisit le profil. Sur un ampli UPnP standard, cochez le démarrage
+   depuis Spotify uniquement si l’ampli peut changer d’entrée. Sur Pioneer
+   N-50AE, laissez Network libre. Le choix manuel reste dans Réglages avancés.
    Sélectionnez votre fichier Soloist. Cliquez sur Vérifier, puis entrez votre
    clé personnelle dans le champ masqué. Le Mac télécharge et vérifie les
    composants du moteur à la première utilisation.
 5. Baissez le niveau de l’ampli et cliquez sur Démarrer DHRSS.
-   En mode manuel, ouvrez la piste DHRSS dans Music Server sur le lecteur.
+   Si le démarrage automatique est désactivé ou absent, ouvrez la piste
+   DHRSS dans Music Server sur le lecteur.
    Dans Spotify, choisissez DHRSS puis lancez la musique.
 
 Ne communiquez votre clé à personne. Ni Soloist ni le pilote audio ne sont fournis.

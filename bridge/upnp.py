@@ -1,5 +1,6 @@
 """Client UPnP AV limité à l’adresse choisie par le propriétaire."""
 import concurrent.futures
+import hashlib
 import http.client
 import ipaddress
 import re
@@ -115,9 +116,10 @@ def describe_candidate(candidate):
     ip, url = candidate
     try:
         root = xml_request(ip, url, timeout=1.8)
-        _, manufacturer, model = parse_renderer(root, url, ip)
-        unit = next(d for d in root.iterfind(".//{*}device")
-                    if ":device:MediaRenderer:" in d.findtext("{*}deviceType", ""))
+        # Garder le lecteur dans la liste même s’il ne propose pas de télécommande.
+        unit = renderer_device(root)
+        manufacturer = unit.findtext("{*}manufacturer", "")
+        model = unit.findtext("{*}modelName", "")
         name = description_name(unit.findtext("{*}friendlyName", ""))
         model = description_name(model)
         label = name or description_name(manufacturer)
@@ -139,17 +141,25 @@ def find_players():
 def discover(ip, local):
     for _ in range(2):
         for _, url in announcements(local, ip, wait=3):
-            return parse_renderer(xml_request(ip, url), url, ip)
+            root = xml_request(ip, url)
+            services, manufacturer, model = parse_renderer(root, url, ip)
+            udn = renderer_device(root).findtext("{*}UDN", "")
+            identity = hashlib.sha256("\0".join((manufacturer, model, udn)).encode()).hexdigest()
+            return services, manufacturer, model, identity
     raise ValueError("Aucun MediaRenderer UPnP à cette adresse. Essayer le mode catalogue.")
 
 
-def parse_renderer(root, url, ip):
+def renderer_device(root):
     # Ne pas combiner des services appartenant à des zones différentes.
     devices = [d for d in root.iterfind(".//{*}device")
                if re.fullmatch(r"urn:schemas-upnp-org:device:MediaRenderer:[1-9][0-9]*",
                                d.findtext("{*}deviceType", ""))]
     require(len(devices) == 1, "Lecteur UPnP absent ou plusieurs zones. Utiliser le catalogue.")
-    dev = devices[0]
+    return devices[0]
+
+
+def parse_renderer(root, url, ip):
+    dev = renderer_device(root)
     base = root.findtext("{*}URLBase") or url
     endpoint(base, ip)
     services = {}
@@ -167,7 +177,7 @@ def parse_renderer(root, url, ip):
     return services, dev.findtext("{*}manufacturer", ""), dev.findtext("{*}modelName", "")
 
 
-def wav_type(sink):
+def wav_type(sink, *, allow_wildcard=True):
     types = set()
     for entry in sink.lower().split(","):
         fields = entry.strip().split(":", 3)
@@ -176,7 +186,7 @@ def wav_type(sink):
     for mime in ("audio/wav", "audio/x-wav"):
         if mime in types:
             return mime
-    if "*" in types or "audio/*" in types:
+    if allow_wildcard and ("*" in types or "audio/*" in types):
         return "audio/wav"
     raise ValueError("Aucun format WAV annoncé sur HTTP. Essayer le catalogue.")
 
@@ -192,7 +202,7 @@ class Renderer:
             route.connect((self.ip, 1900))
             self.local = private_ip(route.getsockname()[0])
         require(self.local != self.ip, "Adresses du relais et du lecteur identiques.")
-        self.services, self.manufacturer, self.model = discover(self.ip, self.local)
+        self.services, self.manufacturer, self.model, self.identity = discover(self.ip, self.local)
 
     def call(self, name, **params):
         svc = next(key for key, actions in ACTIONS.items() if name in actions)

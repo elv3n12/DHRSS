@@ -17,7 +17,13 @@ Un fabricant peut proposer plusieurs générations de lecteurs réseau très dif
 
 Le format de sortie reste stéréo PCM 24 bits à 44 100 trames par seconde. Le moteur n’effectue aucune conversion vers 96 ou 192 kHz. Le volume logiciel, la normalisation Spotify, la sortie virtuelle du système et le lecteur peuvent modifier les échantillons. Le compteur de trames mesure ce que le serveur a écrit. Il ne mesure pas ce qui atteint le convertisseur.
 
-## Choisir un mode
+## Comment DHRSS choisit le profil sur Mac et Windows
+
+La détection interroge uniquement le lecteur sélectionné. Elle vérifie les services de commande, l’annonce explicite de WAV sur HTTP et la lecture de l’état du transport et de la file. Un lecteur occupé reste identifiable. DHRSS contrôle sa disponibilité au moment de démarrer la musique.
+
+Les réglages avancés permettent de sélectionner un profil compatible ou de revenir à **Automatique (recommandé)**. Si seule la lecture manuelle est proposée, aucun sélecteur n’apparaît. Une adresse saisie à la main ne garantit pas que le lecteur sache lire le flux. Si l’appareil était éteint pendant le test, allumez-le et relancez la recherche.
+
+## Fonctionnement des profils
 
 - **Manuel** — Le lecteur découvre le serveur et ouvre la piste en direct. Les requêtes HTTP ne sont acceptées que depuis l’adresse IP configurée. Une application externe qui navigue dans les albums depuis un autre appareil peut donc ne pas fonctionner.
 - **UPnP automatique** — Le lecteur doit se présenter comme un MediaRenderer, annoncer un format compatible et répondre aux commandes standard [AVTransport](https://upnp.org/specs/av/UPnP-av-AVTransport-v1-Service.pdf). DHRSS attend un transport arrêté et une file vide. La pause libère la ressource. L’affichage des métadonnées peut rester sur le premier morceau. Le contrôle générique ne connaît pas la source physique de l’ampli.

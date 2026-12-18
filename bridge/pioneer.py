@@ -46,13 +46,19 @@ def _remote(ip, command):
     raise ValueError("Aucune réponse de la télécommande.")
 
 
+def identify(unit):
+    """Confirmer le modèle et les sources sans changer l’état du lecteur."""
+    require(unit.model == "N-50AE" and "Pioneer" in unit.manufacturer
+            and "RenderingControl" in unit.services, "Modèle UPnP inattendu.")
+    info = ET.fromstring(remote(unit.ip, "NRIQSTN"))
+    require(info.findtext(".//model") == "N-50AE", "Modèle eISCP différent.")
+    return info
+
+
 class Pioneer(Renderer):
     def __init__(self, ip):
         super().__init__(ip)
-        require(self.model == "N-50AE" and "Pioneer" in self.manufacturer
-                and "RenderingControl" in self.services, "Modèle UPnP inattendu.")
-        info = ET.fromstring(remote(self.ip, "NRIQSTN"))
-        require(info.findtext(".//model") == "N-50AE", "Modèle eISCP différent.")
+        info = identify(self)
         self.firmware = info.findtext(".//firmwareversion", "")
         self.sources = {e.get("id", "").upper(): e.get("name") for e in info.iter("selector")}
 
